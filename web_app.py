@@ -1,29 +1,56 @@
 """
-Servidor Web Local do Estúdio de Criação Musical Multi-Motor
-Suporta: Suno (AIMusicAPI), Google Lyria 3 / 3.5 (Gemini API), MiniMax Music (Fal.ai) e ACE-Step 1.5 (Fal.ai).
-Inclui Biblioteca de Músicas Geradas + Prompts Utilizados.
+Servidor Web Local do Estúdio de Criação Musical & Videoclipes com IA
+---------------------------------------------------------------------
+• Geração Musical Multi-Motor: Suno (AIMusicAPI), Google Lyria (Gemini API),
+  MiniMax Music (Fal.ai) e ACE-Step (Fal.ai).
+• Estúdio de Videoclipes IA:
+  - Análise completa da música e geração de roteiro de cenas (Google Gemini)
+  - Geração, remoção e correção individual de cenas (Microsoft Foundry FLUX.2-pro)
+  - Montagem do videoclipe final (FFmpeg no servidor ou renderizador no navegador)
 """
 
+import base64
+import json
 import os
+import re
 import ssl
 import time
-import json
-import base64
-import urllib.request
 import urllib.error
-from urllib.parse import urlparse, parse_qs
-from http.server import HTTPServer, SimpleHTTPRequestHandler
+import urllib.request
+from datetime import datetime
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlparse
 
 from compositor import TEMPLATES_LETRAS
+from gerador_clipe import (
+    DIR_MUSICAS_PADRAO,
+    DIR_SAIDA_CLIPES,
+    EXTENSOES_AUDIO,
+    FORMATOS_VIDEO,
+    GeminiClipeDirector,
+    MicrosoftFoundryFluxClient,
+    buscar_contexto_auxiliar,
+    encontrar_ffmpeg,
+    montar_referencias_flux_para_cena,
+    montar_video_ffmpeg,
+    salvar_todos_artefatos,
+    slugify,
+)
 
 PORT = 8080
-OUTPUT_DIR = Path("outputs")
+BASE_DIR = Path(__file__).parent.resolve()
+OUTPUT_DIR = BASE_DIR / "outputs"
+MUSICAS_CLIPE_DIR = BASE_DIR / DIR_MUSICAS_PADRAO
+CLIPES_DIR = BASE_DIR / DIR_SAIDA_CLIPES
+
 OUTPUT_DIR.mkdir(exist_ok=True)
+MUSICAS_CLIPE_DIR.mkdir(exist_ok=True)
+CLIPES_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def carregar_env():
-    env_path = Path(".env")
+    env_path = BASE_DIR / ".env"
     if env_path.exists():
         with open(env_path, "r", encoding="utf-8") as f:
             for linha in f:
@@ -32,8 +59,34 @@ def carregar_env():
                     chave, valor = linha.split("=", 1)
                     chave = chave.strip()
                     valor = valor.strip().strip('"').strip("'")
-                    if chave not in os.environ:
+                    if chave and chave not in os.environ:
                         os.environ[chave] = valor
+
+
+def salvar_env_chaves(atualizacoes: dict):
+    """Atualiza ou adiciona chaves no arquivo .env e em os.environ."""
+    env_path = BASE_DIR / ".env"
+    linhas = env_path.read_text(encoding="utf-8").splitlines() if env_path.exists() else []
+    restantes = {k: v for k, v in atualizacoes.items() if v is not None and str(v).strip() != ""}
+
+    novas_linhas = []
+    for linha in linhas:
+        strip = linha.strip()
+        if strip and not strip.startswith("#") and "=" in strip:
+            chave_atual = strip.split("=", 1)[0].strip()
+            if chave_atual in restantes:
+                valor = str(restantes.pop(chave_atual)).strip()
+                novas_linhas.append(f"{chave_atual}={valor}")
+                os.environ[chave_atual] = valor
+                continue
+        novas_linhas.append(linha)
+
+    for chave, valor in restantes.items():
+        val_str = str(valor).strip()
+        novas_linhas.append(f"{chave}={val_str}")
+        os.environ[chave] = val_str
+
+    env_path.write_text("\n".join(novas_linhas) + "\n", encoding="utf-8")
 
 
 carregar_env()
@@ -46,11 +99,215 @@ def criar_contexto_ssl():
     return ctx
 
 
+def _chave_valida(valor: str, placeholders: tuple = ("", "sua_chave_aqui", "sua_chave_gemini_aqui", "sua_chave_foundry_aqui")) -> bool:
+    v = (valor or "").strip()
+    return bool(v) and v not in placeholders and "seu-recurso" not in v
+
+
+def _sanitizar_projeto_id(projeto_id: str) -> str:
+    pid = (projeto_id or "").strip()
+    if not pid or "/" in pid or "\\" in pid or ".." in pid:
+        raise ValueError("Identificador de projeto inválido.")
+    return pid
+
+
+def _caminho_web_relativo(caminho: Path) -> str:
+    try:
+        rel = caminho.resolve().relative_to(BASE_DIR)
+        return "/" + rel.as_posix()
+    except ValueError:
+        return ""
+
+
+def _resolver_audio_web(audio_ref: str) -> Path:
+    """Resolve um caminho web (/outputs/..., /musicas_clipe/...) ou caminho local para Path."""
+    ref = unquote((audio_ref or "").strip())
+    if not ref:
+        raise ValueError("Caminho do áudio não informado.")
+
+    candidato_rel = BASE_DIR / ref.lstrip("/")
+    if candidato_rel.is_file():
+        return candidato_rel.resolve()
+
+    candidato_abs = Path(ref)
+    if candidato_abs.is_file():
+        return candidato_abs.resolve()
+
+    for pasta in (MUSICAS_CLIPE_DIR, OUTPUT_DIR):
+        c = pasta / Path(ref).name
+        if c.is_file():
+            return c.resolve()
+
+    raise FileNotFoundError(f"Arquivo de áudio não encontrado: {ref}")
+
+
+def _carregar_projeto_clipe(projeto_id: str):
+    pid = _sanitizar_projeto_id(projeto_id)
+    pasta = CLIPES_DIR / pid
+    arq_json = pasta / "roteiro_clipe.json"
+    if not arq_json.is_file():
+        raise FileNotFoundError(f"Projeto de clipe não encontrado: {pid}")
+    roteiro = json.loads(arq_json.read_text(encoding="utf-8"))
+    return pid, pasta, roteiro
+
+
+def _enriquecer_projeto_para_ui(projeto_id: str, pasta: Path, roteiro: dict) -> dict:
+    """Adiciona URLs web prontas para o frontend renderizar imagens, personagens, áudio e vídeo."""
+    dados = json.loads(json.dumps(roteiro))
+    meta = dados.setdefault("_metadados", {})
+    dados.setdefault("personagens", [])
+
+    audio_orig = meta.get("caminho_audio_original", "")
+    audio_web = ""
+    if audio_orig:
+        p = Path(audio_orig)
+        if p.is_file():
+            audio_web = _caminho_web_relativo(p)
+    if not audio_web and meta.get("arquivo_audio"):
+        for pasta_a in (OUTPUT_DIR, MUSICAS_CLIPE_DIR):
+            cand = pasta_a / meta["arquivo_audio"]
+            if cand.is_file():
+                audio_web = _caminho_web_relativo(cand)
+                break
+
+    for pers in dados.get("personagens", []):
+        ref_rel = pers.get("imagem_referencia")
+        if ref_rel:
+            ref_path = pasta / ref_rel
+            if ref_path.is_file():
+                mtime = int(ref_path.stat().st_mtime)
+                pers["imagem_url"] = f"/outputs/clipes/{projeto_id}/{ref_rel}?v={mtime}"
+            else:
+                pers["imagem_referencia"] = None
+                pers["imagem_url"] = None
+        else:
+            pers["imagem_url"] = None
+
+    for cena in dados.get("cenas", []):
+        cena.setdefault("personagens_na_cena", [])
+        img_rel = cena.get("imagem_gerada")
+        if img_rel:
+            img_path = pasta / img_rel
+            if img_path.is_file():
+                mtime = int(img_path.stat().st_mtime)
+                cena["imagem_url"] = f"/outputs/clipes/{projeto_id}/{img_rel}?v={mtime}"
+            else:
+                cena["imagem_gerada"] = None
+                cena["imagem_url"] = None
+        else:
+            cena["imagem_url"] = None
+
+    video_url = None
+    video_arquivo = meta.get("video_final")
+    if video_arquivo and (pasta / video_arquivo).is_file():
+        mtime = int((pasta / video_arquivo).stat().st_mtime)
+        video_url = f"/outputs/clipes/{projeto_id}/{video_arquivo}?v={mtime}"
+    else:
+        for candidato_vid in ("clipe_final.mp4", "clipe_final.webm"):
+            if (pasta / candidato_vid).is_file():
+                mtime = int((pasta / candidato_vid).stat().st_mtime)
+                video_url = f"/outputs/clipes/{projeto_id}/{candidato_vid}?v={mtime}"
+                meta["video_final"] = candidato_vid
+                break
+
+    return {
+        "projeto_id": projeto_id,
+        "pasta": str(pasta.resolve()),
+        "audio_url": audio_web,
+        "video_url": video_url,
+        "storyboard_url": f"/outputs/clipes/{projeto_id}/storyboard.html",
+        "roteiro_md_url": f"/outputs/clipes/{projeto_id}/roteiro_clipe.md",
+        "roteiro": dados,
+    }
+
+
+def _salvar_foto_personagem_b64(pasta_projeto: Path, pers_id: str, imagem_b64: str, filename: str = "ref.png", revisao: int = 1) -> str:
+    """Decodifica base64 de imagem de referência e salva em outputs/clipes/<projeto>/personagens/."""
+    raw = (imagem_b64 or "").strip()
+    ext = Path(filename or "ref.png").suffix.lower().lstrip(".")
+    if raw.startswith("data:"):
+        cabecalho, raw = raw.split(",", 1)
+        if "jpeg" in cabecalho or "jpg" in cabecalho:
+            ext = "jpg"
+        elif "webp" in cabecalho:
+            ext = "webp"
+        elif "png" in cabecalho:
+            ext = "png"
+    if ext not in ("png", "jpg", "jpeg", "webp"):
+        ext = "png"
+
+    pasta_pers = pasta_projeto / "personagens"
+    pasta_pers.mkdir(parents=True, exist_ok=True)
+    nome_arq = f"{slugify(pers_id, max_len=28)}_v{revisao}.{ext}"
+    (pasta_pers / nome_arq).write_bytes(base64.b64decode(raw))
+    return f"personagens/{nome_arq}"
+
+
+def listar_musicas_disponiveis():
+    """Lista todas as músicas de musicas_clipe/ e outputs/ para o Estúdio de Clipes."""
+    lista = []
+    vistos = set()
+    for origem, pasta in (("musicas_clipe", MUSICAS_CLIPE_DIR), ("outputs", OUTPUT_DIR)):
+        if not pasta.exists():
+            continue
+        arquivos = sorted(
+            [p for p in pasta.iterdir() if p.is_file() and p.suffix.lower() in EXTENSOES_AUDIO],
+            key=lambda p: p.stat().st_mtime,
+            reverse=True,
+        )
+        for arq in arquivos:
+            chave = str(arq.resolve())
+            if chave in vistos:
+                continue
+            vistos.add(chave)
+            lista.append({
+                "nome": arq.name,
+                "titulo": arq.stem.replace("_", " "),
+                "origem": origem,
+                "arquivo": f"/{origem}/{arq.name}",
+                "tamanho_mb": round(arq.stat().st_size / (1024 * 1024), 2),
+            })
+    return lista
+
+
+def listar_projetos_clipes():
+    """Lista projetos de videoclipe já criados em outputs/clipes/."""
+    projetos = []
+    if not CLIPES_DIR.exists():
+        return projetos
+
+    pastas = sorted(
+        [p for p in CLIPES_DIR.iterdir() if p.is_dir() and (p / "roteiro_clipe.json").is_file()],
+        key=lambda p: (p / "roteiro_clipe.json").stat().st_mtime,
+        reverse=True,
+    )
+    for pasta in pastas:
+        try:
+            roteiro = json.loads((pasta / "roteiro_clipe.json").read_text(encoding="utf-8"))
+            cenas = roteiro.get("cenas", [])
+            com_img = sum(1 for c in cenas if c.get("imagem_gerada") and (pasta / c["imagem_gerada"]).is_file())
+            meta = roteiro.get("_metadados", {})
+            analise = roteiro.get("analise_musical", {})
+            tem_video = any((pasta / v).is_file() for v in ("clipe_final.mp4", "clipe_final.webm"))
+            projetos.append({
+                "projeto_id": pasta.name,
+                "titulo": analise.get("titulo_sugerido") or meta.get("arquivo_audio") or pasta.name,
+                "arquivo_audio": meta.get("arquivo_audio", ""),
+                "gerado_em": meta.get("gerado_em", ""),
+                "formato": meta.get("formato", "16:9"),
+                "total_cenas": len(cenas),
+                "cenas_com_imagem": com_img,
+                "tem_video": tem_video,
+            })
+        except Exception:
+            pass
+    return projetos
+
+
 def obter_biblioteca_musicas():
     """Retorna as músicas já geradas em outputs/ com seus prompts reais e os exemplos prontos."""
     musicas_geradas = []
 
-    # Lê metadados reais salvos em resultado_musica.json (se existir)
     resultado_json = OUTPUT_DIR / "resultado_musica.json"
     dados_suno = []
     if resultado_json.exists():
@@ -61,9 +318,12 @@ def obter_biblioteca_musicas():
         except Exception:
             pass
 
-    # Mapeia os MP3s e WAVs locais da pasta outputs/
-    arquivos_audio = sorted(list(OUTPUT_DIR.glob("*.mp3")) + list(OUTPUT_DIR.glob("*.wav")), key=lambda p: p.stat().st_mtime, reverse=True)
-    for idx, audio_arq in enumerate(arquivos_audio):
+    arquivos_audio = sorted(
+        [p for p in OUTPUT_DIR.iterdir() if p.is_file() and p.suffix.lower() in EXTENSOES_AUDIO],
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    for audio_arq in arquivos_audio:
         nome_base = audio_arq.stem
         capa_local = OUTPUT_DIR / f"{nome_base}_Capa.jpeg"
         if not capa_local.exists():
@@ -77,13 +337,22 @@ def obter_biblioteca_musicas():
             except Exception:
                 meta = {}
         else:
-            # Tenta vincular ao resultado_musica.json (Suno)
-            meta = next((d for d in dados_suno if d.get("title", "").lower() in nome_base.lower() or nome_base.endswith("_1") and dados_suno.index(d) == 0 or nome_base.endswith("_2") and dados_suno.index(d) == 1), {})
+            meta = next(
+                (
+                    d
+                    for d in dados_suno
+                    if d.get("title", "").lower() in nome_base.lower()
+                    or (nome_base.endswith("_1") and dados_suno.index(d) == 0)
+                    or (nome_base.endswith("_2") and dados_suno.index(d) == 1)
+                ),
+                {},
+            )
 
         musicas_geradas.append({
             "id": meta.get("clip_id", nome_base),
             "titulo": meta.get("title", nome_base.replace("_", " ")),
             "arquivo": f"/outputs/{audio_arq.name}",
+            "arquivo_nome": audio_arq.name,
             "capa": f"/outputs/{capa_local.name}" if capa_local else meta.get("image_url"),
             "tags": meta.get("tags", "brazilian pop rock, electric guitar, passionate male vocals, 125 bpm"),
             "letra": meta.get("lyrics", ""),
@@ -104,37 +373,108 @@ def obter_biblioteca_musicas():
 
 
 class MusicHandler(SimpleHTTPRequestHandler):
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        ".mp3": "audio/mpeg",
+        ".wav": "audio/wav",
+        ".m4a": "audio/mp4",
+        ".ogg": "audio/ogg",
+        ".flac": "audio/flac",
+        ".mp4": "video/mp4",
+        ".webm": "video/webm",
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+    }
+
     def end_headers(self):
         self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         super().end_headers()
 
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.end_headers()
+
+    def _ler_json_corpo(self) -> dict:
+        tamanho = int(self.headers.get("Content-Length", 0))
+        if tamanho <= 0:
+            return {}
+        corpo = self.rfile.read(tamanho).decode("utf-8")
+        return json.loads(corpo) if corpo.strip() else {}
+
     def _responder_json(self, dados, status=200):
+        payload = json.dumps(dados, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
-        self.wfile.write(json.dumps(dados, ensure_ascii=False).encode("utf-8"))
+        self.wfile.write(payload)
 
     def do_GET(self):
-        if self.path == "/" or self.path == "/index.html":
+        parsed = urlparse(self.path)
+        rota = parsed.path
+        query = parse_qs(parsed.query)
+
+        if rota == "/" or rota == "/index.html":
+            index_path = BASE_DIR / "web" / "index.html"
+            conteudo = index_path.read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(conteudo)))
             self.end_headers()
-            with open("web/index.html", "rb") as f:
-                self.wfile.write(f.read())
+            self.wfile.write(conteudo)
             return
 
-        elif self.path == "/api/status":
+        if rota == "/api/status":
             api_key = os.getenv("AI_MUSIC_API_KEY", "").strip()
-            tem_chave = bool(api_key and api_key != "sua_chave_aqui")
-            self._responder_json({"has_api_key": tem_chave})
+            self._responder_json({"has_api_key": _chave_valida(api_key)})
             return
 
-        elif self.path == "/api/biblioteca":
+        if rota == "/api/config-chaves":
+            self._responder_json({
+                "env_status": {
+                    "ai_music_api_key": _chave_valida(os.getenv("AI_MUSIC_API_KEY", "")),
+                    "gemini_api_key": _chave_valida(os.getenv("GEMINI_API_KEY", "")),
+                    "foundry_endpoint": _chave_valida(
+                        os.getenv("AZURE_FOUNDRY_ENDPOINT", "") or os.getenv("AZURE_FOUNDRY_FLUX_ENDPOINT", "")
+                    ),
+                    "foundry_api_key": _chave_valida(
+                        os.getenv("AZURE_FOUNDRY_API_KEY", "") or os.getenv("AZURE_API_KEY", "")
+                    ),
+                },
+                "defaults": {
+                    "gemini_model": os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+                    "foundry_endpoint": os.getenv("AZURE_FOUNDRY_ENDPOINT", "") or os.getenv("AZURE_FOUNDRY_FLUX_ENDPOINT", ""),
+                    "foundry_model": os.getenv("AZURE_FOUNDRY_FLUX_MODEL", "FLUX.2-pro"),
+                    "foundry_api_version": os.getenv("AZURE_FOUNDRY_API_VERSION", "preview"),
+                },
+            })
+            return
+
+        if rota == "/api/biblioteca":
             self._responder_json(obter_biblioteca_musicas())
             return
 
-        elif self.path.startswith("/api/status-task"):
-            query = parse_qs(urlparse(self.path).query)
+        if rota == "/api/clipe/status":
+            self._responder_json({
+                "ffmpeg_disponivel": bool(encontrar_ffmpeg()),
+                "musicas": listar_musicas_disponiveis(),
+                "projetos": listar_projetos_clipes(),
+            })
+            return
+
+        if rota == "/api/clipe/projeto":
+            projeto_id = query.get("id", [""])[0]
+            try:
+                pid, pasta, roteiro = _carregar_projeto_clipe(projeto_id)
+                self._responder_json({"sucesso": True, **_enriquecer_projeto_para_ui(pid, pasta, roteiro)})
+            except Exception as e:
+                self._responder_json({"sucesso": False, "erro": str(e)}, status=404)
+            return
+
+        if rota.startswith("/api/status-task"):
             task_id = query.get("taskId", [""])[0] or query.get("id", [""])[0]
             motor = query.get("motor", ["aimusicapi"])[0]
             token_ui = query.get("token", [""])[0].strip()
@@ -143,7 +483,6 @@ class MusicHandler(SimpleHTTPRequestHandler):
 
             ssl_ctx = criar_contexto_ssl()
 
-            # Polling para Fal.ai (MiniMax / ACE-Step)
             if motor in ("fal_minimax", "fal_acestep") and status_url:
                 headers_fal = {
                     "Authorization": f"Key {token_ui}",
@@ -168,7 +507,6 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self._responder_json({"status": "processing", "erro": str(e)})
                     return
 
-            # Polling padrão AIMusicAPI (Suno)
             api_key = token_ui or os.getenv("AI_MUSIC_API_KEY", "").strip()
             headers_api = {
                 "Authorization": f"Bearer {api_key}",
@@ -192,8 +530,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
             self._responder_json({"status": "processing"})
             return
 
-        elif self.path.startswith("/api/download"):
-            query = parse_qs(urlparse(self.path).query)
+        if rota.startswith("/api/download"):
             url_audio = query.get("url", [""])[0].strip()
             nome = query.get("nome", ["musica.mp3"])[0].strip()
 
@@ -202,17 +539,14 @@ class MusicHandler(SimpleHTTPRequestHandler):
                 self.end_headers()
                 return
 
-            # Se for link de stream do aimusicapi, converte para o MP3 definitivo em stems/
             if "api.aimusicapi.ai/api/v1/stream/" in url_audio:
                 clip_id = url_audio.rstrip("/").split("/")[-1]
                 url_audio = f"https://files.aimusicapi.ai/stems/{clip_id}.mp3"
 
-            # Se já for um arquivo local em /outputs/
             if url_audio.startswith("/outputs/"):
-                arq_local = OUTPUT_DIR / Path(url_audio).name
+                arq_local = OUTPUT_DIR / Path(unquote(url_audio)).name
                 if arq_local.exists():
-                    with open(arq_local, "rb") as f:
-                        conteudo = f.read()
+                    conteudo = arq_local.read_bytes()
                     self.send_response(200)
                     self.send_header("Content-Type", "audio/mpeg")
                     self.send_header("Content-Disposition", f'attachment; filename="{nome}"')
@@ -221,18 +555,17 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self.wfile.write(conteudo)
                     return
 
-            # Baixa da nuvem via proxy do backend e salva em outputs/
             try:
                 ssl_ctx = criar_contexto_ssl()
                 req = urllib.request.Request(url_audio, headers={"User-Agent": "Mozilla/5.0"})
                 with urllib.request.urlopen(req, timeout=60, context=ssl_ctx) as resp:
                     conteudo = resp.read()
-                with open(OUTPUT_DIR / nome, "wb") as f_out:
-                    f_out.write(conteudo)
+                nome_seguro = Path(nome).name or "musica.mp3"
+                (OUTPUT_DIR / nome_seguro).write_bytes(conteudo)
 
                 self.send_response(200)
                 self.send_header("Content-Type", "audio/mpeg")
-                self.send_header("Content-Disposition", f'attachment; filename="{nome}"')
+                self.send_header("Content-Disposition", f'attachment; filename="{nome_seguro}"')
                 self.send_header("Content-Length", str(len(conteudo)))
                 self.end_headers()
                 self.wfile.write(conteudo)
@@ -245,11 +578,588 @@ class MusicHandler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
-        if self.path == "/api/gerar":
-            tamanho = int(self.headers.get("Content-Length", 0))
-            corpo = self.rfile.read(tamanho).decode("utf-8")
-            dados = json.loads(corpo)
+        rota = urlparse(self.path).path
 
+        try:
+            dados = self._ler_json_corpo()
+        except Exception as e:
+            self._responder_json({"sucesso": False, "erro": f"JSON inválido: {e}"}, status=400)
+            return
+
+        # =====================================================================
+        # CONFIGURAÇÃO DE CHAVES E TOKENS (.env)
+        # =====================================================================
+        if rota == "/api/config-chaves":
+            try:
+                mapa = {
+                    "AI_MUSIC_API_KEY": dados.get("ai_music_api_key"),
+                    "GEMINI_API_KEY": dados.get("gemini_api_key"),
+                    "GEMINI_MODEL": dados.get("gemini_model"),
+                    "AZURE_FOUNDRY_ENDPOINT": dados.get("foundry_endpoint"),
+                    "AZURE_FOUNDRY_API_KEY": dados.get("foundry_api_key"),
+                    "AZURE_FOUNDRY_FLUX_MODEL": dados.get("foundry_model"),
+                    "AZURE_FOUNDRY_API_VERSION": dados.get("foundry_api_version"),
+                }
+                salvar_env_chaves(mapa)
+                self._responder_json({"sucesso": True, "mensagem": "Chaves e configurações salvas no arquivo .env!"})
+            except Exception as e:
+                self._responder_json({"sucesso": False, "erro": str(e)}, status=500)
+            return
+
+        # =====================================================================
+        # ESTÚDIO DE CLIPE — UPLOAD / GARANTIR ÁUDIO LOCAL
+        # =====================================================================
+        if rota == "/api/clipe/upload-musica":
+            try:
+                filename = Path(dados.get("filename", "musica.mp3")).name
+                data_b64 = dados.get("data_b64", "")
+                if not data_b64:
+                    raise ValueError("Conteúdo de áudio vazio.")
+                if "," in data_b64:
+                    data_b64 = data_b64.split(",", 1)[1]
+                ext = Path(filename).suffix.lower()
+                if ext not in EXTENSOES_AUDIO:
+                    raise ValueError(f"Formato '{ext}' não suportado. Use: {', '.join(sorted(EXTENSOES_AUDIO))}")
+
+                nome_limpo = re.sub(r"[^a-zA-Z0-9._-]+", "_", Path(filename).stem).strip("_") or "musica"
+                destino = MUSICAS_CLIPE_DIR / f"{nome_limpo}{ext}"
+                destino.write_bytes(base64.b64decode(data_b64))
+                self._responder_json({
+                    "sucesso": True,
+                    "arquivo": f"/musicas_clipe/{destino.name}",
+                    "nome": destino.name,
+                })
+            except Exception as e:
+                self._responder_json({"sucesso": False, "erro": str(e)}, status=400)
+            return
+
+        if rota == "/api/clipe/garantir-audio-local":
+            try:
+                url_audio = (dados.get("url") or "").strip()
+                titulo = (dados.get("titulo") or "Musica_Gerada").strip()
+                tags = dados.get("tags") or ""
+                letra = dados.get("letra") or ""
+                motor = dados.get("motor") or "IA Musical"
+
+                if not url_audio:
+                    raise ValueError("URL da música não informada.")
+
+                if url_audio.startswith("/outputs/") or url_audio.startswith("/musicas_clipe/"):
+                    caminho = _resolver_audio_web(url_audio)
+                    self._responder_json({"sucesso": True, "arquivo": _caminho_web_relativo(caminho), "nome": caminho.name})
+                    return
+
+                if "api.aimusicapi.ai/api/v1/stream/" in url_audio:
+                    clip_id = url_audio.rstrip("/").split("/")[-1]
+                    url_audio = f"https://files.aimusicapi.ai/stems/{clip_id}.mp3"
+
+                ssl_ctx = criar_contexto_ssl()
+                req = urllib.request.Request(url_audio, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=90, context=ssl_ctx) as resp:
+                    conteudo = resp.read()
+
+                nome_limpo = slugify(titulo, max_len=40) or "musica"
+                nome_arq = f"{nome_limpo}_{int(time.time())}.mp3"
+                destino = OUTPUT_DIR / nome_arq
+                destino.write_bytes(conteudo)
+
+                (OUTPUT_DIR / f"{destino.stem}.json").write_text(
+                    json.dumps(
+                        {"title": titulo, "tags": tags, "lyrics": letra, "motor": motor, "arquivo": f"/outputs/{nome_arq}"},
+                        ensure_ascii=False,
+                        indent=2,
+                    ),
+                    encoding="utf-8",
+                )
+                self._responder_json({"sucesso": True, "arquivo": f"/outputs/{nome_arq}", "nome": nome_arq})
+            except Exception as e:
+                self._responder_json({"sucesso": False, "erro": str(e)}, status=500)
+            return
+
+        # =====================================================================
+        # ESTÚDIO DE CLIPE — PASSO 1: GERAR ROTEIRO + PROMPTS (GEMINI)
+        # =====================================================================
+        if rota == "/api/clipe/gerar-roteiro":
+            try:
+                gemini_key = (dados.get("gemini_api_key") or "").strip() or os.getenv("GEMINI_API_KEY", "").strip()
+                gemini_model = (dados.get("gemini_model") or "").strip() or os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+                musica_ref = (dados.get("musica") or "").strip()
+                estilo = (dados.get("estilo") or "Automático (escolher estética ideal para a música)").strip()
+                formato = (dados.get("formato") or "16:9").strip()
+                if formato not in FORMATOS_VIDEO:
+                    formato = "16:9"
+                num_cenas_raw = dados.get("num_cenas")
+                num_cenas = int(num_cenas_raw) if str(num_cenas_raw or "").isdigit() and int(num_cenas_raw) > 0 else None
+                instrucoes_extras = (dados.get("instrucoes_extras") or "").strip()
+
+                # Personagens pré-definidos pelo usuário (com ou sem foto de referência)
+                personagens_entrada = dados.get("personagens") or []
+                personagens_para_gemini = []
+                for idx_p, p_in in enumerate(personagens_entrada, start=1):
+                    nome_p = str(p_in.get("nome") or "").strip()
+                    if not nome_p:
+                        continue
+                    pid_p = slugify(p_in.get("id") or nome_p, max_len=24) or f"personagem_{idx_p}"
+                    p_in["id"] = pid_p
+                    personagens_para_gemini.append({
+                        "id": pid_p,
+                        "nome": nome_p,
+                        "papel": str(p_in.get("papel") or "").strip(),
+                        "descricao": str(p_in.get("descricao_visual") or p_in.get("papel") or "").strip(),
+                        "tem_foto": bool(p_in.get("imagem_b64")),
+                    })
+
+                caminho_audio = _resolver_audio_web(musica_ref)
+                contexto_aux = buscar_contexto_auxiliar(caminho_audio)
+
+                director = GeminiClipeDirector(api_key=gemini_key, model=gemini_model)
+                roteiro, modelo_usado = director.analisar_e_roteirizar(
+                    caminho_audio=caminho_audio,
+                    estilo_visual=estilo,
+                    formato=formato,
+                    num_cenas=num_cenas,
+                    contexto_auxiliar=contexto_aux,
+                    instrucoes_extras=instrucoes_extras,
+                    personagens_definidos=personagens_para_gemini or None,
+                )
+
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                projeto_id = f"{slugify(caminho_audio.stem, max_len=36)}_{timestamp}"
+                pasta_projeto = CLIPES_DIR / projeto_id
+                pasta_projeto.mkdir(parents=True, exist_ok=True)
+
+                # Normaliza elenco retornado pelo Gemini e vincula fotos pré-enviadas
+                elenco = roteiro.setdefault("personagens", [])
+                mapa_elenco = {}
+                for idx_e, p in enumerate(elenco, start=1):
+                    p["id"] = slugify(p.get("id") or p.get("nome") or f"personagem_{idx_e}", max_len=24)
+                    mapa_elenco[p["id"]] = p
+
+                for p_in in personagens_entrada:
+                    nome_p = str(p_in.get("nome") or "").strip()
+                    if not nome_p:
+                        continue
+                    pid_p = p_in["id"]
+                    alvo = mapa_elenco.get(pid_p)
+                    if not alvo:
+                        alvo = {
+                            "id": pid_p,
+                            "nome": nome_p,
+                            "papel": str(p_in.get("papel") or "Personagem").strip(),
+                            "descricao_visual": str(p_in.get("descricao_visual") or "").strip(),
+                        }
+                        elenco.append(alvo)
+                        mapa_elenco[pid_p] = alvo
+                    else:
+                        alvo["nome"] = nome_p
+                        if p_in.get("papel"):
+                            alvo["papel"] = str(p_in["papel"]).strip()
+                        if p_in.get("descricao_visual"):
+                            alvo["descricao_visual"] = str(p_in["descricao_visual"]).strip()
+
+                    if p_in.get("imagem_b64"):
+                        alvo["revisao"] = 1
+                        alvo["imagem_referencia"] = _salvar_foto_personagem_b64(
+                            pasta_projeto=pasta_projeto,
+                            pers_id=pid_p,
+                            imagem_b64=p_in["imagem_b64"],
+                            filename=p_in.get("filename", "ref.png"),
+                            revisao=1,
+                        )
+
+                roteiro["_metadados"] = {
+                    "arquivo_audio": caminho_audio.name,
+                    "caminho_audio_original": str(caminho_audio.resolve()),
+                    "gerado_em": datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
+                    "modelo_gemini": modelo_usado,
+                    "modelo_imagem": (dados.get("foundry_model") or os.getenv("AZURE_FOUNDRY_FLUX_MODEL", "FLUX.2-pro")).strip(),
+                    "formato": formato,
+                    "estilo_solicitado": estilo,
+                    "instrucoes_extras": instrucoes_extras,
+                }
+
+                # Garante numeração sequencial e lista de personagens normalizada por cena
+                for idx, cena in enumerate(roteiro.get("cenas", []), start=1):
+                    cena["numero"] = idx
+                    p_cena = cena.get("personagens_na_cena") or []
+                    cena["personagens_na_cena"] = [slugify(str(x), max_len=24) for x in p_cena if str(x).strip()]
+
+                salvar_todos_artefatos(roteiro, pasta_projeto, caminho_audio=caminho_audio)
+                self._responder_json({"sucesso": True, **_enriquecer_projeto_para_ui(projeto_id, pasta_projeto, roteiro)})
+            except Exception as e:
+                self._responder_json({"sucesso": False, "erro": str(e)}, status=500)
+            return
+
+        # =====================================================================
+        # ESTÚDIO DE CLIPE — ELENCO & IMAGENS DE REFERÊNCIA POR PERSONAGEM
+        # =====================================================================
+        if rota == "/api/clipe/personagem/salvar":
+            try:
+                pid, pasta_projeto, roteiro = _carregar_projeto_clipe(dados.get("projeto_id", ""))
+                elenco = roteiro.setdefault("personagens", [])
+
+                pers_id = str(dados.get("id") or "").strip()
+                nome = str(dados.get("nome") or "").strip()
+                if not nome and not pers_id:
+                    raise ValueError("Informe o nome do personagem.")
+
+                alvo = next((p for p in elenco if p.get("id") == pers_id), None) if pers_id else None
+                if not alvo:
+                    base_id = slugify(pers_id or nome, max_len=24) or f"personagem_{len(elenco) + 1}"
+                    novo_id = base_id
+                    suf = 2
+                    existentes = {p.get("id") for p in elenco}
+                    while novo_id in existentes:
+                        novo_id = f"{base_id}_{suf}"
+                        suf += 1
+                    alvo = {
+                        "id": novo_id,
+                        "nome": nome or novo_id,
+                        "papel": str(dados.get("papel") or "Personagem").strip(),
+                        "descricao_visual": str(dados.get("descricao_visual") or "").strip(),
+                    }
+                    elenco.append(alvo)
+                else:
+                    if nome:
+                        alvo["nome"] = nome
+                    if "papel" in dados and dados["papel"] is not None:
+                        alvo["papel"] = str(dados["papel"]).strip()
+                    if "descricao_visual" in dados and dados["descricao_visual"] is not None:
+                        alvo["descricao_visual"] = str(dados["descricao_visual"]).strip()
+
+                imagem_b64 = (dados.get("imagem_b64") or "").strip()
+                if imagem_b64:
+                    antiga = alvo.get("imagem_referencia")
+                    if antiga and (pasta_projeto / antiga).is_file():
+                        try:
+                            (pasta_projeto / antiga).unlink()
+                        except Exception:
+                            pass
+                    rev = int(alvo.get("revisao", 0)) + 1
+                    alvo["revisao"] = rev
+                    alvo["imagem_referencia"] = _salvar_foto_personagem_b64(
+                        pasta_projeto=pasta_projeto,
+                        pers_id=alvo["id"],
+                        imagem_b64=imagem_b64,
+                        filename=dados.get("filename", "ref.png"),
+                        revisao=rev,
+                    )
+
+                audio_orig = Path(roteiro.get("_metadados", {}).get("caminho_audio_original", ""))
+                salvar_todos_artefatos(roteiro, pasta_projeto, caminho_audio=audio_orig if audio_orig.is_file() else None)
+                self._responder_json({"sucesso": True, "personagem_id": alvo["id"], **_enriquecer_projeto_para_ui(pid, pasta_projeto, roteiro)})
+            except Exception as e:
+                self._responder_json({"sucesso": False, "erro": str(e)}, status=500)
+            return
+
+        if rota == "/api/clipe/personagem/remover-foto":
+            try:
+                pid, pasta_projeto, roteiro = _carregar_projeto_clipe(dados.get("projeto_id", ""))
+                pers_id = str(dados.get("id") or "").strip()
+                alvo = next((p for p in roteiro.get("personagens", []) if p.get("id") == pers_id), None)
+                if not alvo:
+                    raise ValueError(f"Personagem '{pers_id}' não encontrado.")
+                antiga = alvo.get("imagem_referencia")
+                if antiga and (pasta_projeto / antiga).is_file():
+                    (pasta_projeto / antiga).unlink()
+                alvo["imagem_referencia"] = None
+
+                audio_orig = Path(roteiro.get("_metadados", {}).get("caminho_audio_original", ""))
+                salvar_todos_artefatos(roteiro, pasta_projeto, caminho_audio=audio_orig if audio_orig.is_file() else None)
+                self._responder_json({"sucesso": True, **_enriquecer_projeto_para_ui(pid, pasta_projeto, roteiro)})
+            except Exception as e:
+                self._responder_json({"sucesso": False, "erro": str(e)}, status=500)
+            return
+
+        if rota == "/api/clipe/personagem/remover":
+            try:
+                pid, pasta_projeto, roteiro = _carregar_projeto_clipe(dados.get("projeto_id", ""))
+                pers_id = str(dados.get("id") or "").strip()
+                elenco = roteiro.get("personagens", [])
+                alvo = next((p for p in elenco if p.get("id") == pers_id), None)
+                if not alvo:
+                    raise ValueError(f"Personagem '{pers_id}' não encontrado.")
+                antiga = alvo.get("imagem_referencia")
+                if antiga and (pasta_projeto / antiga).is_file():
+                    try:
+                        (pasta_projeto / antiga).unlink()
+                    except Exception:
+                        pass
+                roteiro["personagens"] = [p for p in elenco if p.get("id") != pers_id]
+                for c in roteiro.get("cenas", []):
+                    if pers_id in (c.get("personagens_na_cena") or []):
+                        c["personagens_na_cena"] = [x for x in c["personagens_na_cena"] if x != pers_id]
+
+                audio_orig = Path(roteiro.get("_metadados", {}).get("caminho_audio_original", ""))
+                salvar_todos_artefatos(roteiro, pasta_projeto, caminho_audio=audio_orig if audio_orig.is_file() else None)
+                self._responder_json({"sucesso": True, **_enriquecer_projeto_para_ui(pid, pasta_projeto, roteiro)})
+            except Exception as e:
+                self._responder_json({"sucesso": False, "erro": str(e)}, status=500)
+            return
+
+        # =====================================================================
+        # ESTÚDIO DE CLIPE — PASSO 2: GERAR / CORRIGIR / REMOVER CENAS (FLUX.2-PRO)
+        # =====================================================================
+        if rota == "/api/clipe/gerar-imagem-cena":
+            try:
+                pid, pasta_projeto, roteiro = _carregar_projeto_clipe(dados.get("projeto_id", ""))
+                cena_num = int(dados.get("cena_numero", 0))
+                cenas = roteiro.get("cenas", [])
+                cena = next((c for c in cenas if int(c.get("numero", 0)) == cena_num), None)
+                if not cena:
+                    raise ValueError(f"Cena {cena_num} não encontrada no roteiro.")
+
+                correcao = (dados.get("correcao") or "").strip()
+                usar_gemini_correcao = bool(dados.get("usar_gemini_correcao", False))
+                prompt_custom = (dados.get("prompt_custom") or "").strip()
+                usar_ref = bool(dados.get("usar_referencia_consistencia", False))
+
+                formato = (dados.get("formato") or roteiro.get("_metadados", {}).get("formato") or "16:9").strip()
+                dim = FORMATOS_VIDEO.get(formato, FORMATOS_VIDEO["16:9"])
+
+                # 1. Se o usuário pediu correção em linguagem natural, refina o prompt via Gemini (ou anexa direto)
+                if prompt_custom:
+                    cena["prompt_imagem_flux"] = prompt_custom
+
+                if correcao:
+                    gemini_key = (dados.get("gemini_api_key") or "").strip() or os.getenv("GEMINI_API_KEY", "").strip()
+                    gemini_model = (dados.get("gemini_model") or "").strip() or os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+                    if usar_gemini_correcao and _chave_valida(gemini_key):
+                        director = GeminiClipeDirector(api_key=gemini_key, model=gemini_model)
+                        refinado = director.refinar_prompt_cena(
+                            cena=cena,
+                            correcao=correcao,
+                            direcao_arte=roteiro.get("direcao_arte", {}),
+                            formato=formato,
+                        )
+                        if refinado.get("prompt_imagem_flux"):
+                            cena["prompt_imagem_flux"] = refinado["prompt_imagem_flux"]
+                        if refinado.get("descricao_cena"):
+                            cena["descricao_cena"] = refinado["descricao_cena"]
+                        if refinado.get("prompt_video_ia"):
+                            cena["prompt_video_ia"] = refinado["prompt_video_ia"]
+                    else:
+                        cena["prompt_imagem_flux"] = (
+                            f"{cena.get('prompt_imagem_flux', '').strip()}. "
+                            f"Important visual adjustment requested by director: {correcao}"
+                        )
+                    historico = cena.setdefault("historico_correcoes", [])
+                    historico.append(correcao)
+
+                prompt_final = (cena.get("prompt_imagem_flux") or "").strip()
+                if not prompt_final:
+                    raise ValueError("A cena não possui prompt de imagem definido.")
+
+                # 2. Configura cliente Microsoft Foundry FLUX.2-pro
+                endpoint = (
+                    (dados.get("foundry_endpoint") or "").strip()
+                    or os.getenv("AZURE_FOUNDRY_ENDPOINT", "").strip()
+                    or os.getenv("AZURE_FOUNDRY_FLUX_ENDPOINT", "").strip()
+                )
+                api_key = (
+                    (dados.get("foundry_api_key") or "").strip()
+                    or os.getenv("AZURE_FOUNDRY_API_KEY", "").strip()
+                    or os.getenv("AZURE_API_KEY", "").strip()
+                )
+                modelo_flux = (dados.get("foundry_model") or "").strip() or os.getenv("AZURE_FOUNDRY_FLUX_MODEL", "FLUX.2-pro").strip()
+                api_version = (dados.get("foundry_api_version") or "").strip() or os.getenv("AZURE_FOUNDRY_API_VERSION", "preview").strip()
+                output_fmt = os.getenv("AZURE_FOUNDRY_OUTPUT_FORMAT", "png").strip().lower() or "png"
+                safety = int(os.getenv("AZURE_FOUNDRY_SAFETY_TOLERANCE", "2").strip() or "2")
+
+                flux_client = MicrosoftFoundryFluxClient(
+                    endpoint=endpoint,
+                    api_key=api_key,
+                    model=modelo_flux,
+                    api_version=api_version,
+                    output_format=output_fmt,
+                    safety_tolerance=safety,
+                )
+
+                # Opcionalmente usa a primeira cena já gerada (diferente da atual) como âncora visual de estilo
+                ref_estilo_b64 = None
+                if usar_ref:
+                    for outra in cenas:
+                        if int(outra.get("numero", 0)) != cena_num and outra.get("imagem_gerada"):
+                            arq_ref = pasta_projeto / outra["imagem_gerada"]
+                            if arq_ref.is_file():
+                                ref_estilo_b64 = base64.b64encode(arq_ref.read_bytes()).decode("utf-8")
+                                break
+
+                # Monta multi-referência por personagem (input_image, input_image_2, ..., input_image_8)
+                prompt_envio, refs_b64, refs_info = montar_referencias_flux_para_cena(
+                    roteiro=roteiro,
+                    cena=cena,
+                    pasta_projeto=pasta_projeto,
+                    extra_style_ref_b64=ref_estilo_b64,
+                )
+
+                img_bytes, ext = flux_client.gerar_imagem(
+                    prompt=prompt_envio,
+                    width=dim["width"],
+                    height=dim["height"],
+                    input_images_b64=refs_b64 or None,
+                )
+
+                pasta_imagens = pasta_projeto / "imagens"
+                pasta_imagens.mkdir(parents=True, exist_ok=True)
+
+                # Remove imagem antiga desta cena se existir
+                antiga = cena.get("imagem_gerada")
+                if antiga and (pasta_projeto / antiga).is_file():
+                    try:
+                        (pasta_projeto / antiga).unlink()
+                    except Exception:
+                        pass
+
+                revisao = int(cena.get("revisao", 0)) + 1
+                cena["revisao"] = revisao
+                secao_slug = slugify(cena.get("secao_musica", f"cena_{cena_num}"), max_len=24)
+                nome_img = f"cena_{cena_num:02d}_{secao_slug}_v{revisao}.{ext}"
+                (pasta_imagens / nome_img).write_bytes(img_bytes)
+
+                cena["imagem_gerada"] = f"imagens/{nome_img}"
+                cena["referencias_usadas"] = refs_info
+                cena.pop("erro_imagem", None)
+                roteiro.setdefault("_metadados", {})["modelo_imagem"] = modelo_flux
+
+                audio_orig = Path(roteiro.get("_metadados", {}).get("caminho_audio_original", ""))
+                salvar_todos_artefatos(roteiro, pasta_projeto, caminho_audio=audio_orig if audio_orig.is_file() else None)
+
+                self._responder_json({
+                    "sucesso": True,
+                    "cena_numero": cena_num,
+                    **_enriquecer_projeto_para_ui(pid, pasta_projeto, roteiro),
+                })
+            except Exception as e:
+                self._responder_json({"sucesso": False, "erro": str(e)}, status=500)
+            return
+
+        if rota == "/api/clipe/remover-imagem":
+            try:
+                pid, pasta_projeto, roteiro = _carregar_projeto_clipe(dados.get("projeto_id", ""))
+                cena_num = int(dados.get("cena_numero", 0))
+                cena = next((c for c in roteiro.get("cenas", []) if int(c.get("numero", 0)) == cena_num), None)
+                if not cena:
+                    raise ValueError(f"Cena {cena_num} não encontrada.")
+
+                antiga = cena.get("imagem_gerada")
+                if antiga and (pasta_projeto / antiga).is_file():
+                    (pasta_projeto / antiga).unlink()
+
+                cena["imagem_gerada"] = None
+                audio_orig = Path(roteiro.get("_metadados", {}).get("caminho_audio_original", ""))
+                salvar_todos_artefatos(roteiro, pasta_projeto, caminho_audio=audio_orig if audio_orig.is_file() else None)
+                self._responder_json({"sucesso": True, **_enriquecer_projeto_para_ui(pid, pasta_projeto, roteiro)})
+            except Exception as e:
+                self._responder_json({"sucesso": False, "erro": str(e)}, status=500)
+            return
+
+        if rota == "/api/clipe/remover-cena":
+            try:
+                pid, pasta_projeto, roteiro = _carregar_projeto_clipe(dados.get("projeto_id", ""))
+                cena_num = int(dados.get("cena_numero", 0))
+                cenas = roteiro.get("cenas", [])
+                alvo = next((c for c in cenas if int(c.get("numero", 0)) == cena_num), None)
+                if not alvo:
+                    raise ValueError(f"Cena {cena_num} não encontrada.")
+
+                if alvo.get("imagem_gerada") and (pasta_projeto / alvo["imagem_gerada"]).is_file():
+                    try:
+                        (pasta_projeto / alvo["imagem_gerada"]).unlink()
+                    except Exception:
+                        pass
+
+                novas_cenas = [c for c in cenas if int(c.get("numero", 0)) != cena_num]
+                for idx, c in enumerate(novas_cenas, start=1):
+                    c["numero"] = idx
+                roteiro["cenas"] = novas_cenas
+
+                audio_orig = Path(roteiro.get("_metadados", {}).get("caminho_audio_original", ""))
+                salvar_todos_artefatos(roteiro, pasta_projeto, caminho_audio=audio_orig if audio_orig.is_file() else None)
+                self._responder_json({"sucesso": True, **_enriquecer_projeto_para_ui(pid, pasta_projeto, roteiro)})
+            except Exception as e:
+                self._responder_json({"sucesso": False, "erro": str(e)}, status=500)
+            return
+
+        if rota == "/api/clipe/atualizar-cena":
+            try:
+                pid, pasta_projeto, roteiro = _carregar_projeto_clipe(dados.get("projeto_id", ""))
+                cena_num = int(dados.get("cena_numero", 0))
+                cena = next((c for c in roteiro.get("cenas", []) if int(c.get("numero", 0)) == cena_num), None)
+                if not cena:
+                    raise ValueError(f"Cena {cena_num} não encontrada.")
+
+                for campo in ("descricao_cena", "prompt_imagem_flux", "prompt_video_ia", "tempo_inicio", "tempo_fim", "trecho_letra"):
+                    if campo in dados and dados[campo] is not None:
+                        cena[campo] = str(dados[campo]).strip()
+
+                if "personagens_na_cena" in dados and isinstance(dados["personagens_na_cena"], list):
+                    cena["personagens_na_cena"] = [
+                        slugify(str(x), max_len=24) for x in dados["personagens_na_cena"] if str(x).strip()
+                    ]
+
+                audio_orig = Path(roteiro.get("_metadados", {}).get("caminho_audio_original", ""))
+                salvar_todos_artefatos(roteiro, pasta_projeto, caminho_audio=audio_orig if audio_orig.is_file() else None)
+                self._responder_json({"sucesso": True, **_enriquecer_projeto_para_ui(pid, pasta_projeto, roteiro)})
+            except Exception as e:
+                self._responder_json({"sucesso": False, "erro": str(e)}, status=500)
+            return
+
+        # =====================================================================
+        # ESTÚDIO DE CLIPE — PASSO 3: MONTAR / SALVAR VÍDEO FINAL DO CLIPE
+        # =====================================================================
+        if rota == "/api/clipe/montar-video":
+            try:
+                pid, pasta_projeto, roteiro = _carregar_projeto_clipe(dados.get("projeto_id", ""))
+                meta = roteiro.get("_metadados", {})
+                audio_orig = Path(meta.get("caminho_audio_original", ""))
+                if not audio_orig.is_file() and meta.get("arquivo_audio"):
+                    audio_orig = _resolver_audio_web(meta["arquivo_audio"])
+
+                formato = (dados.get("formato") or meta.get("formato") or "16:9").strip()
+                ken_burns = bool(dados.get("ken_burns", True))
+
+                destino_mp4 = montar_video_ffmpeg(
+                    roteiro=roteiro,
+                    pasta_projeto=pasta_projeto,
+                    caminho_audio=audio_orig,
+                    formato=formato,
+                    efeito_ken_burns=ken_burns,
+                )
+                meta["video_final"] = destino_mp4.name
+                salvar_todos_artefatos(roteiro, pasta_projeto, caminho_audio=audio_orig)
+                self._responder_json({"sucesso": True, **_enriquecer_projeto_para_ui(pid, pasta_projeto, roteiro)})
+            except Exception as e:
+                self._responder_json({"sucesso": False, "erro": str(e)}, status=500)
+            return
+
+        if rota == "/api/clipe/salvar-video":
+            try:
+                pid, pasta_projeto, roteiro = _carregar_projeto_clipe(dados.get("projeto_id", ""))
+                video_b64 = dados.get("video_b64", "")
+                ext = (dados.get("ext", "webm") or "webm").lower().strip(".")
+                if ext not in ("mp4", "webm"):
+                    ext = "webm"
+                if not video_b64:
+                    raise ValueError("Dados de vídeo vazios.")
+                if "," in video_b64:
+                    video_b64 = video_b64.split(",", 1)[1]
+
+                nome_video = f"clipe_final.{ext}"
+                (pasta_projeto / nome_video).write_bytes(base64.b64decode(video_b64))
+                roteiro.setdefault("_metadados", {})["video_final"] = nome_video
+
+                audio_orig = Path(roteiro.get("_metadados", {}).get("caminho_audio_original", ""))
+                salvar_todos_artefatos(roteiro, pasta_projeto, caminho_audio=audio_orig if audio_orig.is_file() else None)
+                self._responder_json({"sucesso": True, **_enriquecer_projeto_para_ui(pid, pasta_projeto, roteiro)})
+            except Exception as e:
+                self._responder_json({"sucesso": False, "erro": str(e)}, status=500)
+            return
+
+        # =====================================================================
+        # ESTÚDIO MUSICAL — GERAÇÃO DE MÚSICAS (SUNO / LYRIA / FAL.AI)
+        # =====================================================================
+        if rota == "/api/gerar":
             titulo = dados.get("titulo", "Minha Música")
             tags = dados.get("tags", "acoustic pop")
             letra = dados.get("letra", "")
@@ -261,8 +1171,11 @@ class MusicHandler(SimpleHTTPRequestHandler):
             # --- MOTOR GOOGLE LYRIA (Gemini API) ---
             if motor in ("google_lyria_pro", "google_lyria_clip"):
                 google_key = token_ui or os.getenv("GEMINI_API_KEY", "").strip()
-                if not google_key or google_key == "sua_chave_gemini_aqui":
-                    self._responder_json({"sucesso": False, "erro": "Informe sua Gemini API Key (Google AI Studio) no campo Token acima ou no .env (GEMINI_API_KEY)."})
+                if not _chave_valida(google_key):
+                    self._responder_json({
+                        "sucesso": False,
+                        "erro": "Informe sua Gemini API Key (Google AI Studio) no painel de Chaves & Tokens ou no .env (GEMINI_API_KEY).",
+                    })
                     return
 
                 modelos_tentativa = (
@@ -279,14 +1192,8 @@ class MusicHandler(SimpleHTTPRequestHandler):
                 )
 
                 payload_google = {
-                    "contents": [
-                        {
-                            "role": "user",
-                            "parts": [{"text": prompt_completo}],
-                        }
-                    ]
+                    "contents": [{"role": "user", "parts": [{"text": prompt_completo}]}]
                 }
-
                 headers_google = {
                     "Content-Type": "application/json",
                     "x-goog-api-key": google_key,
@@ -318,7 +1225,6 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self._responder_json({"sucesso": False, "erro": ultimo_erro_g or "Erro ao chamar Google Lyria API."})
                     return
 
-                # Extrai áudio base64 de inlineData
                 audio_b64 = None
                 mime_type = "audio/mp3"
                 texto_retorno = ""
@@ -343,20 +1249,19 @@ class MusicHandler(SimpleHTTPRequestHandler):
                 timestamp = int(time.time())
                 nome_arquivo = f"{nome_limpo}_Lyria_{timestamp}.{ext}"
                 caminho_audio = OUTPUT_DIR / nome_arquivo
+                caminho_audio.write_bytes(base64.b64decode(audio_b64))
 
-                with open(caminho_audio, "wb") as fa:
-                    fa.write(base64.b64decode(audio_b64))
-
-                # Salva metadados para a biblioteca
                 caminho_meta = OUTPUT_DIR / f"{nome_limpo}_Lyria_{timestamp}.json"
-                with open(caminho_meta, "w", encoding="utf-8") as fm:
-                    json.dump({
+                caminho_meta.write_text(
+                    json.dumps({
                         "title": titulo,
                         "tags": tags,
                         "lyrics": letra,
                         "motor": f"Google ({modelo_usado})",
                         "arquivo": f"/outputs/{nome_arquivo}",
-                    }, fm, ensure_ascii=False, indent=2)
+                    }, ensure_ascii=False, indent=2),
+                    encoding="utf-8",
+                )
 
                 self._responder_json({
                     "sucesso": True,
@@ -366,25 +1271,21 @@ class MusicHandler(SimpleHTTPRequestHandler):
                 })
                 return
 
-            # --- MOTOR 1: FAL.AI (MiniMax Music v2.6) ---
+            # --- MOTOR FAL.AI (MiniMax Music v2.6) ---
             if motor == "fal_minimax":
                 if not token_ui:
-                    self._responder_json({"sucesso": False, "erro": "Informe o seu Token da Fal.ai no campo de API Key acima."})
+                    self._responder_json({"sucesso": False, "erro": "Informe o seu Token da Fal.ai no campo de Chaves & Tokens."})
                     return
 
                 headers_fal = {
                     "Authorization": f"Key {token_ui}",
                     "Content-Type": "application/json",
                     "User-Agent": "Mozilla/5.0",
-                }
-                payload_fal = {
-                    "prompt": tags,
-                    "lyrics": letra,
                 }
                 try:
                     req = urllib.request.Request(
                         "https://queue.fal.run/fal-ai/minimax-music/v2.6",
-                        data=json.dumps(payload_fal).encode("utf-8"),
+                        data=json.dumps({"prompt": tags, "lyrics": letra}).encode("utf-8"),
                         headers=headers_fal,
                         method="POST",
                     )
@@ -397,10 +1298,10 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self._responder_json({"sucesso": False, "erro": str(e)})
                 return
 
-            # --- MOTOR 2: FAL.AI (ACE-Step Open Source) ---
+            # --- MOTOR FAL.AI (ACE-Step Open Source) ---
             if motor == "fal_acestep":
                 if not token_ui:
-                    self._responder_json({"sucesso": False, "erro": "Informe o seu Token da Fal.ai no campo de API Key acima."})
+                    self._responder_json({"sucesso": False, "erro": "Informe o seu Token da Fal.ai no campo de Chaves & Tokens."})
                     return
 
                 headers_fal = {
@@ -408,15 +1309,10 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     "Content-Type": "application/json",
                     "User-Agent": "Mozilla/5.0",
                 }
-                payload_ace = {
-                    "prompt": tags,
-                    "lyrics": letra,
-                    "instrumental": False,
-                }
                 try:
                     req = urllib.request.Request(
                         "https://queue.fal.run/fal-ai/ace-step/prompt-to-audio",
-                        data=json.dumps(payload_ace).encode("utf-8"),
+                        data=json.dumps({"prompt": tags, "lyrics": letra, "instrumental": False}).encode("utf-8"),
                         headers=headers_fal,
                         method="POST",
                     )
@@ -429,15 +1325,12 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self._responder_json({"sucesso": False, "erro": str(e)})
                 return
 
-            # --- MOTOR 3: AIMUSICAPI (Suno AI) ---
+            # --- MOTOR AIMUSICAPI (Suno AI) ---
             api_key = token_ui or os.getenv("AI_MUSIC_API_KEY", "").strip()
-
-            if not api_key or api_key == "sua_chave_aqui":
+            if not _chave_valida(api_key):
                 nome_limpo = "".join(c for c in titulo if c.isalnum() or c in (" ", "_")).rstrip()
                 caminho_salvo = OUTPUT_DIR / f"{nome_limpo.replace(' ', '_')}_rascunho.txt"
-                with open(caminho_salvo, "w", encoding="utf-8") as f:
-                    f.write(f"TÍTULO: {titulo}\nESTILO / TAGS: {tags}\n\nLETRA:\n{letra}")
-
+                caminho_salvo.write_text(f"TÍTULO: {titulo}\nESTILO / TAGS: {tags}\n\nLETRA:\n{letra}", encoding="utf-8")
                 self._responder_json({
                     "sucesso": False,
                     "modo": "rascunho",
@@ -462,9 +1355,8 @@ class MusicHandler(SimpleHTTPRequestHandler):
             }
 
             try:
-                url_alvo = "https://api.aimusicapi.ai/api/v1/sonic/create"
                 req = urllib.request.Request(
-                    url_alvo,
+                    "https://api.aimusicapi.ai/api/v1/sonic/create",
                     data=json.dumps(payload).encode("utf-8"),
                     headers=headers_api,
                     method="POST",
@@ -489,18 +1381,17 @@ class MusicHandler(SimpleHTTPRequestHandler):
                 self._responder_json({"sucesso": False, "erro": str(e)})
             return
 
-        self.send_response(404)
-        self.end_headers()
+        self._responder_json({"sucesso": False, "erro": f"Rota não encontrada: {rota}"}, status=404)
 
 
 def iniciar_servidor():
-    os.chdir(Path(__file__).parent)
+    os.chdir(BASE_DIR)
     endereco = ("", PORT)
-    servidor = HTTPServer(endereco, MusicHandler)
-    print("=" * 65)
-    print(f"🎵 ESTÚDIO DE CRIAÇÃO MUSICAL MULTI-MOTOR INICIADO!")
+    servidor = ThreadingHTTPServer(endereco, MusicHandler)
+    print("=" * 70)
+    print("🎵🎬 ESTÚDIO DE CRIAÇÃO MUSICAL & VIDEOCLIPES IA INICIADO!")
     print(f"👉 Abra no seu navegador: http://localhost:{PORT}")
-    print("=" * 65)
+    print("=" * 70)
     print("Pressione Ctrl+C para encerrar o servidor.")
     try:
         servidor.serve_forever()

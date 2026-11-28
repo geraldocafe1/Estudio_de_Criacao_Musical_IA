@@ -58,6 +58,8 @@ Estudio_de_Criacao_Musical_IA/
 ├── assets/                 # Imagens e artes para documentação
 ├── web_app.py              # Servidor local HTTP que orquestra a interface web
 ├── gerador.py              # Script interativo em linha de comando (Python nativo)
+├── gerador_clipe.py        # Diretor de Clipe IA (Gemini + Microsoft Foundry FLUX.2-pro)
+├── musicas_clipe/          # Pasta para colocar músicas para geração de videoclipe
 ├── compositor.py           # Biblioteca de letras e arranjos estruturados por gênero
 ├── musica.http             # Requisições REST prontas para a extensão REST Client
 ├── .env.example            # Modelo de configuração de chaves de API
@@ -100,15 +102,42 @@ Abra no seu navegador: **`http://localhost:8080`**
 
 ## 🎛️ Formas de Utilização
 
-### 1. Interface Web (`web_app.py`)
-* Escolha de presets com um clique: Pop Rock, Bossa Nova, Sertanejo, Synthwave 80s, Heavy Metal, Lo-Fi, **Pagode Romântico (Dilsinho & Ferrugem)**, **Gospel (Worship, Pentecostal, Acústico)** e **Violão ➡️ Trap (Beat Switch)**.
-* Inserção de blocos de arranjo e meta-tags direcionais com um clique (`[Verse]`, `[Chorus]`, `[Choir]`, `[Cavaquinho Solo]`, `[Intro Violão]`, `[Virada Trap]`, `[Outro]`).
-* Player de áudio integrado na página.
+### 1. Interface Web Completa (`web_app.py`)
+* **🔑 Gerenciador de Chaves & Tokens:** Configure suas chaves do Suno/AIMusicAPI, Fal.ai, **Google Gemini** e **Microsoft Foundry (`FLUX.2-pro`)** direto na interface (com opção de salvar no `.env`).
+* **🎵 Estúdio Musical:** Escolha de presets com um clique (Pop Rock, Bossa Nova, Sertanejo, Synthwave 80s, Heavy Metal, Lo-Fi, Gospel e Violão ➡️ Trap), blocos de arranjo e player integrado.
+* **🎬 Estúdio de Clipe IA (pós-geração da música):**
+  * Logo após gerar uma música (ou escolhendo qualquer faixa da biblioteca/computador), clique em **Gerar Clipe**.
+  * **Passo 1:** O **Google Gemini** ouve a música, cria a direção de arte e gera o roteiro cena a cena com prompts de imagem e vídeo.
+  * **Passo 2:** Gere as imagens de cada cena no **Microsoft Foundry (`FLUX.2-pro`)** individualmente ou em lote; se alguma cena ficar estranha, remova a foto ou clique em **Corrigir & Regerar** descrevendo o ajuste desejado (com refinamento automático via Gemini).
+  * **Passo 3:** Pré-visualize o clipe sincronizado e gere o **vídeo final do clipe** com áudio, movimento Ken Burns, transições crossfade e legendas (renderizador HD embutido no navegador ou FFmpeg no servidor).
 
 ### 2. Terminal Interativo (`gerador.py`)
 * Fluxo guiado em linha de comando que solicita os dados, processa com a IA e baixa o `.mp3` final direto para `outputs/`.
 
-### 3. VS Code REST Client (`musica.http`)
+### 3. Diretor de Clipe Musical com IA (`gerador_clipe.py`)
+* Coloque sua música em `musicas_clipe/` (ou escolha uma música já gerada em `outputs/`).
+* O script envia o áudio para a **API do Google Gemini** (`gemini-2.5-flash`), que ouve a música inteira, compreende letra, ritmo, emoção e narrativa, cria o **roteiro cena a cena** e monta **prompts otimizados para imagem e vídeo IA**.
+* Em seguida, conecta no **Microsoft Foundry** usando o modelo **`FLUX.2-pro`** para gerar as imagens (keyframes) de cada cena e exporta o pacote completo em `outputs/clipes/`:
+  * `roteiro_clipe.md` (roteiro completo com timeline)
+  * `storyboard.html` (visualizador interativo dark mode com player da música e botões para copiar prompts)
+  * `prompts_imagem_flux.txt` e `prompts_video_ia.txt`
+  * `roteiro_clipe.json` e pasta `imagens/`
+
+```bash
+# Modo interativo (lista as músicas de musicas_clipe/ e outputs/)
+python gerador_clipe.py
+
+# Modo direto por linha de comando
+python gerador_clipe.py --musica "Nossa_Historia_Versao_1.mp3" --dir outputs --formato 16:9
+
+# Gerar apenas roteiro + prompts via Gemini (sem chamar o FLUX.2-pro ainda)
+python gerador_clipe.py --musica "minha_musica.mp3" --somente-roteiro
+
+# Gerar imagens no FLUX.2-pro depois, a partir de um roteiro JSON já salvo
+python gerador_clipe.py --de-roteiro "outputs/clipes/<pasta>/roteiro_clipe.json"
+```
+
+### 4. VS Code REST Client (`musica.http`)
 * Teste requisições diretas à API sem sair do editor. Basta abrir o arquivo e clicar em **Send Request**.
 
 ---

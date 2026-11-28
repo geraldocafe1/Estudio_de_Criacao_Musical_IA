@@ -17,3 +17,13 @@ test_api.py
 buscar_audio.py
 baixar_stems.py
 
+# Clipes gerados localmente e mídias de entrada do usuário
+outputs/clipes/
+musicas_clipe/*.mp3
+musicas_clipe/*.wav
+musicas_clipe/*.m4a
+musicas_clipe/*.ogg
+musicas_clipe/*.flac
+musicas_clipe/*.aac
+musicas_clipe/*.webm
+Na Arquibancada.mp3

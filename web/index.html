@@ -1,67 +1,430 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Estúdio de Criação Musical IA - Multi-Motor</title>
+  <title>Estúdio de Criação Musical & Videoclipes IA</title>
   <style>
     :root {
-      --bg: #0f111a;
-      --card-bg: #1a1d2e;
+      --bg: #0c0f19;
+      --card-bg: #161b2d;
+      --card-elev: #1d243b;
       --accent: #7c3aed;
+      --accent-2: #06b6d4;
       --accent-hover: #6d28d9;
       --text: #f3f4f6;
       --text-muted: #9ca3af;
-      --border: #2e344d;
-      --input-bg: #131622;
+      --border: #2a3350;
+      --input-bg: #101423;
       --success: #10b981;
       --warning: #f59e0b;
+      --danger: #ef4444;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
-    body { background-color: var(--bg); color: var(--text); padding: 2rem 1rem; display: flex; justify-content: center; }
-    .container { width: 100%; max-width: 1100px; display: flex; flex-direction: column; gap: 1.5rem; }
-    header { text-align: center; margin-bottom: 0.5rem; }
-    header h1 { font-size: 2.2rem; margin-bottom: 0.4rem; background: linear-gradient(135deg, #a78bfa, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    header p { color: var(--text-muted); font-size: 1rem; }
 
-    .grid-layout { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 1.5rem; align-items: start; }
-    @media (max-width: 900px) { .grid-layout { grid-template-columns: 1fr; } }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
 
-    .col-stack { display: flex; flex-direction: column; gap: 1.5rem; }
+    body {
+      background: radial-gradient(circle at top center, #181f38 0%, var(--bg) 52%);
+      color: var(--text);
+      padding: 1.5rem 1rem 4rem;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
 
-    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
-    .card-title { font-size: 1.15rem; margin-bottom: 1rem; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; color: #c4b5fd; }
-    .form-group { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; }
-    label { font-size: 0.88rem; font-weight: 500; color: #e5e7eb; }
+    .container {
+      width: 100%;
+      max-width: 1240px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
 
-    input[type="text"], input[type="password"], select, textarea {
+    /* HEADER & NAV */
+    .top-bar {
+      background: linear-gradient(135deg, rgba(124, 58, 237, .16), rgba(6, 182, 212, .12));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand h1 {
+      font-size: 1.7rem;
+      background: linear-gradient(135deg, #c4b5fd, #f472b6, #67e8f9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.25rem;
+    }
+
+    .brand p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .nav-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .workspace-tabs {
+      display: inline-flex;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .ws-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .ws-tab.active {
+      background: linear-gradient(135deg, var(--accent), #9333ea);
+      color: #fff;
+      box-shadow: 0 3px 12px rgba(124, 58, 237, 0.35);
+    }
+
+    .btn-keys {
+      background: #232a42;
+      border: 1px solid #3c4870;
+      color: #e5e7eb;
+      padding: 0.6rem 1rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      transition: all 0.2s;
+    }
+
+    .btn-keys:hover {
+      background: #2d3656;
+      border-color: var(--accent-2);
+    }
+
+    .key-status-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      font-size: 0.78rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, .03);
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .pill.ok {
+      border-color: rgba(16, 185, 129, .5);
+      background: rgba(16, 185, 129, .12);
+      color: #6ee7b7;
+    }
+
+    .pill.warn {
+      border-color: rgba(245, 158, 11, .45);
+      background: rgba(245, 158, 11, .1);
+      color: #fcd34d;
+    }
+
+    /* KEYS DRAWER */
+    .keys-panel {
+      display: none;
+      background: var(--card-bg);
+      border: 1px solid #3b466b;
+      border-radius: 14px;
+      padding: 1.35rem 1.5rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .keys-panel.open {
+      display: block;
+    }
+
+    .keys-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+      margin-top: 0.9rem;
+    }
+
+    .keys-group {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .keys-group h3 {
+      font-size: 0.95rem;
+      color: #c4b5fd;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    /* COMMON LAYOUT & CARDS */
+    .grid-layout {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .grid-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1.35rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.4rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      margin-bottom: 1rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      color: #c4b5fd;
+      flex-wrap: wrap;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      margin-bottom: 0.95rem;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.9rem;
+    }
+
+    label {
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: #e5e7eb;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    select,
+    textarea {
       background: var(--input-bg);
       border: 1px solid var(--border);
       border-radius: 8px;
       color: var(--text);
-      padding: 0.7rem 0.9rem;
-      font-size: 0.92rem;
+      padding: 0.65rem 0.85rem;
+      font-size: 0.9rem;
       outline: none;
       transition: border-color 0.2s;
       width: 100%;
     }
-    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
-    textarea { min-height: 250px; font-family: 'Consolas', monospace; line-height: 1.5; resize: vertical; }
 
-    .token-wrapper { display: flex; gap: 0.5rem; }
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      min-height: 220px;
+      font-family: 'Consolas', monospace;
+      line-height: 1.5;
+      resize: vertical;
+    }
+
+    textarea.compact {
+      min-height: 82px;
+      font-family: inherit;
+      font-size: 0.88rem;
+    }
+
+    textarea.prompt-area {
+      min-height: 92px;
+      font-size: 0.82rem;
+    }
+
+    .token-wrapper {
+      display: flex;
+      gap: 0.45rem;
+    }
+
     .btn-eye {
       background: #252a3d;
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: 8px;
-      padding: 0 0.9rem;
+      padding: 0 0.8rem;
       cursor: pointer;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
+      flex-shrink: 0;
     }
-    .btn-eye:hover { background: #323952; }
-    .hint { font-size: 0.8rem; color: var(--text-muted); }
 
-    .genre-presets { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem; }
+    .btn-eye:hover {
+      background: #323952;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      border-radius: 8px;
+      padding: 0.65rem 1.05rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.2s;
+      text-decoration: none;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #9333ea);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      opacity: 0.93;
+      transform: translateY(-1px);
+    }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, #0891b2, #2563eb);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.28);
+    }
+
+    .btn-cyan:hover:not(:disabled) {
+      opacity: 0.93;
+      transform: translateY(-1px);
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #fff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      opacity: 0.93;
+    }
+
+    .btn-secondary {
+      background: #242b42;
+      border-color: #3a4468;
+      color: #e5e7eb;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #313a59;
+      border-color: #6366f1;
+    }
+
+    .btn-warning {
+      background: rgba(245, 158, 11, .15);
+      border-color: rgba(245, 158, 11, .5);
+      color: #fde68a;
+    }
+
+    .btn-warning:hover:not(:disabled) {
+      background: rgba(245, 158, 11, .28);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, .14);
+      border-color: rgba(239, 68, 68, .45);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, .28);
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 0.42rem 0.72rem;
+      font-size: 0.8rem;
+      border-radius: 6px;
+    }
+
+    .btn-block {
+      width: 100%;
+      padding: 0.9rem 1.2rem;
+      font-size: 1rem;
+    }
+
+    .genre-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 1rem;
+    }
+
     .preset-btn {
       background: var(--input-bg);
       border: 1px solid var(--border);
@@ -72,9 +435,21 @@
       cursor: pointer;
       transition: all 0.2s;
     }
-    .preset-btn:hover, .preset-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-    .tag-helpers { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
+    .preset-btn:hover,
+    .preset-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .tag-helpers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 0.6rem;
+    }
+
     .tag-btn {
       background: #252a3d;
       border: 1px solid #3b4263;
@@ -86,30 +461,54 @@
       font-family: monospace;
       font-weight: 600;
     }
-    .tag-btn:hover { background: #3b4263; color: #fff; }
 
-    .btn-submit {
-      background: linear-gradient(135deg, var(--accent), #9333ea);
-      color: white;
-      border: none;
-      border-radius: 8px;
-      padding: 0.95rem 1.5rem;
-      font-size: 1.02rem;
-      font-weight: 600;
-      cursor: pointer;
-      width: 100%;
-      transition: opacity 0.2s;
-      box-shadow: 0 4px 14px rgba(124, 58, 237, 0.4);
+    .tag-btn:hover {
+      background: #3b4263;
+      color: #fff;
     }
-    .btn-submit:hover { opacity: 0.95; }
 
-    .status-box { display: none; border-radius: 8px; padding: 1rem; font-size: 0.92rem; margin-top: 1rem; line-height: 1.5; }
-    .status-box.info { background: rgba(59, 130, 246, 0.15); border: 1px solid #3b82f6; color: #93c5fd; }
-    .status-box.success { background: rgba(16, 185, 129, 0.15); border: 1px solid #10b981; color: #a7f3d0; }
-    .status-box.warning { background: rgba(245, 158, 11, 0.15); border: 1px solid #f59e0b; color: #fde68a; }
+    .status-box {
+      display: none;
+      border-radius: 10px;
+      padding: 1rem;
+      font-size: 0.9rem;
+      margin-top: 1rem;
+      line-height: 1.5;
+    }
 
-    /* Biblioteca & Exemplos */
-    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.6rem; }
+    .status-box.info {
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid #3b82f6;
+      color: #bfdbfe;
+    }
+
+    .status-box.success {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid #10b981;
+      color: #a7f3d0;
+    }
+
+    .status-box.warning {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid #f59e0b;
+      color: #fde68a;
+    }
+
+    .status-box.error {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid #ef4444;
+      color: #fecaca;
+    }
+
+    /* BIBLIOTECA */
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.6rem;
+    }
+
     .tab-btn {
       background: transparent;
       border: none;
@@ -120,9 +519,21 @@
       padding: 0.4rem 0.8rem;
       border-radius: 6px;
     }
-    .tab-btn.active { background: rgba(124, 58, 237, 0.2); color: #c4b5fd; }
 
-    .lib-list { display: flex; flex-direction: column; gap: 0.9rem; max-height: 760px; overflow-y: auto; padding-right: 4px; }
+    .tab-btn.active {
+      background: rgba(124, 58, 237, 0.2);
+      color: #c4b5fd;
+    }
+
+    .lib-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+      max-height: 760px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
     .music-item {
       background: var(--input-bg);
       border: 1px solid var(--border);
@@ -132,9 +543,28 @@
       flex-direction: column;
       gap: 0.6rem;
     }
-    .music-header { display: flex; gap: 0.75rem; align-items: center; }
-    .music-cover { width: 54px; height: 54px; border-radius: 8px; object-fit: cover; background: #252a3d; flex-shrink: 0; }
-    .music-meta h4 { font-size: 0.98rem; color: #f3f4f6; margin-bottom: 0.2rem; }
+
+    .music-header {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .music-cover {
+      width: 52px;
+      height: 52px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #252a3d;
+      flex-shrink: 0;
+    }
+
+    .music-meta h4 {
+      font-size: 0.96rem;
+      color: #f3f4f6;
+      margin-bottom: 0.2rem;
+    }
+
     .music-badge {
       display: inline-block;
       font-size: 0.72rem;
@@ -144,6 +574,7 @@
       border-radius: 4px;
       font-weight: 600;
     }
+
     .prompt-preview {
       background: #0b0d14;
       border: 1px solid #23273b;
@@ -154,104 +585,681 @@
       font-family: monospace;
       line-height: 1.4;
     }
-    .prompt-preview strong { color: #c4b5fd; }
-    .btn-load {
-      background: #252a3d;
-      border: 1px solid #3b4263;
-      color: #e5e7eb;
-      border-radius: 6px;
-      padding: 0.45rem 0.8rem;
-      font-size: 0.82rem;
-      cursor: pointer;
-      font-weight: 500;
-      transition: all 0.2s;
-      text-align: center;
+
+    .prompt-preview strong {
+      color: #c4b5fd;
     }
-    .btn-load:hover { background: var(--accent); border-color: var(--accent); color: white; }
+
+    .item-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    /* ESTÚDIO DE CLIPE */
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(124, 58, 237, .2);
+      border: 1px solid rgba(124, 58, 237, .45);
+      color: #ddd6fe;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+    }
+
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+
+    .info-panel {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    .info-panel h4 {
+      color: #67e8f9;
+      margin-bottom: 0.5rem;
+      font-size: 0.95rem;
+    }
+
+    .color-chip {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(124, 58, 237, .16);
+      border: 1px solid rgba(124, 58, 237, .4);
+      font-size: 0.76rem;
+      color: #e9d5ff;
+      margin: 0.2rem 0.3rem 0.2rem 0;
+    }
+
+    /* SCENES TOOLBAR & GRID */
+    .scenes-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.8rem;
+      padding: 0.9rem 1rem;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 1.1rem;
+    }
+
+    .progress-bar-wrap {
+      width: 100%;
+      height: 8px;
+      background: #0b0e17;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 0.6rem;
+      border: 1px solid var(--border);
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .scenes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 1.2rem;
+    }
+
+    @media (max-width: 520px) {
+      .scenes-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .scene-card {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.2s;
+    }
+
+    .scene-card.has-image {
+      border-color: rgba(16, 185, 129, .45);
+    }
+
+    .scene-card.busy {
+      border-color: var(--accent-2);
+    }
+
+    .scene-head {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.7rem 0.9rem;
+      background: rgba(255, 255, 255, .03);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .scene-num {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.74rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+    }
+
+    .scene-sec {
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .scene-time {
+      margin-left: auto;
+      font-family: monospace;
+      color: #67e8f9;
+      font-size: 0.82rem;
+    }
+
+    .scene-media {
+      position: relative;
+      background: #090c14;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .scene-media.vertical {
+      aspect-ratio: 9 / 16;
+      max-height: 400px;
+    }
+
+    .scene-media.square {
+      aspect-ratio: 1 / 1;
+      max-height: 360px;
+    }
+
+    .scene-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      cursor: zoom-in;
+      display: block;
+    }
+
+    .scene-placeholder {
+      padding: 1.5rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .scene-overlay-loader {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 14, 24, 0.82);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      color: #67e8f9;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-align: center;
+      padding: 1rem;
+    }
+
+    .spinner {
+      width: 30px;
+      height: 30px;
+      border: 3px solid rgba(103, 232, 249, .25);
+      border-top-color: #67e8f9;
+      border-radius: 50%;
+      animation: spin 0.85s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .scene-body {
+      padding: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      flex: 1;
+    }
+
+    .scene-lyric {
+      font-style: italic;
+      color: #67e8f9;
+      font-size: 0.84rem;
+    }
+
+    .scene-desc {
+      font-size: 0.86rem;
+      color: #e5e7eb;
+      line-height: 1.45;
+    }
+
+    .scene-meta-small {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .scene-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: auto;
+      padding-top: 0.4rem;
+    }
+
+    .correction-box,
+    .prompts-editor {
+      display: none;
+      background: #0b0e18;
+      border: 1px solid #354166;
+      border-radius: 8px;
+      padding: 0.75rem;
+      margin-top: 0.4rem;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .correction-box.open,
+    .prompts-editor.open {
+      display: flex;
+    }
+
+    /* VIDEO STAGE & PREVIEW */
+    .stage-wrap {
+      background: #070910;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    #clipCanvas {
+      max-width: 100%;
+      max-height: 460px;
+      border-radius: 10px;
+      background: #000;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+    }
+
+    #videoFinalPlayer {
+      width: 100%;
+      max-height: 520px;
+      border-radius: 10px;
+      background: #000;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.85rem;
+      color: #d1d5db;
+      cursor: pointer;
+    }
+
+    .checkbox-label input {
+      width: auto;
+      accent-color: var(--accent);
+    }
+
+    /* LIGHTBOX */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      cursor: zoom-out;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 95vw;
+      max-height: 90vh;
+      border-radius: 12px;
+      box-shadow: 0 12px 48px rgba(0, 0, 0, 0.8);
+    }
+
+    /* PERSONAGENS & REFERÊNCIAS VISUAIS */
+    .cast-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+      gap: 0.9rem;
+      margin-top: 0.75rem;
+    }
+
+    .cast-card {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .cast-card.has-photo {
+      border-color: rgba(6, 182, 212, .55);
+    }
+
+    .cast-top {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .cast-avatar {
+      width: 66px;
+      height: 66px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #1c2238;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.7rem;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .cast-info h4 {
+      font-size: 0.95rem;
+      color: #f3f4f6;
+      margin-bottom: 0.15rem;
+    }
+
+    .cast-info p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .cast-add-box {
+      background: rgba(255, 255, 255, .025);
+      border: 1px dashed #3b466b;
+      border-radius: 10px;
+      padding: 0.9rem;
+      margin-top: 0.85rem;
+    }
+
+    .scene-chars-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-items: center;
+      padding: 0.45rem 0.55rem;
+      background: rgba(255, 255, 255, .025);
+      border: 1px solid #222b45;
+      border-radius: 8px;
+    }
+
+    .char-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.22rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #14192a;
+      color: var(--text-muted);
+      transition: all 0.18s;
+    }
+
+    .char-chip:hover {
+      border-color: var(--accent-2);
+      color: #fff;
+    }
+
+    .char-chip.active-photo {
+      background: rgba(6, 182, 212, .18);
+      border-color: rgba(6, 182, 212, .65);
+      color: #a5f3fc;
+    }
+
+    .char-chip.active-nophoto {
+      background: rgba(245, 158, 11, .15);
+      border-color: rgba(245, 158, 11, .55);
+      color: #fde68a;
+    }
+
+    .char-chip img {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    .ref-used-line {
+      font-size: 0.74rem;
+      color: #67e8f9;
+      background: rgba(6, 182, 212, .08);
+      border: 1px solid rgba(6, 182, 212, .25);
+      padding: 0.28rem 0.55rem;
+      border-radius: 6px;
+    }
   </style>
 </head>
+
 <body>
   <div class="container">
-    <header>
-      <h1>🎵 Estúdio de Criação Musical IA</h1>
-      <p>Múltiplos Motores de IA • Biblioteca de Músicas & Prompts • Composição Completa</p>
-    </header>
 
-    <div class="grid-layout">
-      <!-- COLUNA ESQUERDA: COMPOSITOR -->
-      <div class="col-stack">
-        <!-- Card 0: Motor e Token -->
-        <div class="card">
-          <div class="card-title">🤖 1. Motor de IA & Token de Acesso</div>
-          <div class="form-group">
-            <label for="motor">Escolha a API / Motor de IA:</label>
-            <select id="motor" onchange="atualizarDicaMotor()">
-              <option value="aimusicapi">Suno AI (via AIMusicAPI.ai)</option>
-              <option value="google_lyria_pro">Google Lyria 3.5 / 3 Pro (Música Completa - Gemini API)</option>
-              <option value="google_lyria_clip">Google Lyria 3 Clip (Prévia Rápida 30s - Gemini API)</option>
-              <option value="fal_minimax">MiniMax Music v2.6 (via Fal.ai)</option>
-              <option value="fal_acestep">ACE-Step Open-Source (via Fal.ai)</option>
+    <!-- TOP NAVIGATION BAR -->
+    <div class="top-bar">
+      <div class="brand">
+        <h1>🎵🎬 Estúdio Musical & Videoclipes IA</h1>
+        <p>Componha músicas com IA, crie roteiros com <strong>Google Gemini</strong>, gere cenas no <strong>Microsoft
+            Foundry (FLUX.2-pro)</strong> e monte seu clipe.</p>
+      </div>
+      <div class="nav-actions">
+        <div class="workspace-tabs">
+          <button type="button" class="ws-tab active" id="wsTabMusica" onclick="trocarWorkspace('musica')">🎵 1. Estúdio
+            Musical</button>
+          <button type="button" class="ws-tab" id="wsTabClipe" onclick="trocarWorkspace('clipe')">🎬 2. Estúdio de Clipe
+            IA</button>
+        </div>
+        <button type="button" class="btn-keys" onclick="alternarPainelChaves()">🔑 Chaves & Tokens</button>
+      </div>
+      <div class="key-status-row" id="keyStatusRow" style="width: 100%;">
+        <span class="pill" id="pillMusic">🎵 Música API: verificando...</span>
+        <span class="pill" id="pillGemini">✨ Google Gemini: verificando...</span>
+        <span class="pill" id="pillFoundry">🖼️ Microsoft Foundry (FLUX.2-pro): verificando...</span>
+      </div>
+    </div>
+
+    <!-- PAINEL UNIFICADO DE CHAVES E TOKENS -->
+    <section class="keys-panel" id="keysPanel">
+      <div class="card-title" style="margin-bottom: 0.4rem;">
+        <span>🔑 Gerenciador de Chaves & Tokens de API</span>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button type="button" class="btn btn-success btn-sm" onclick="salvarChavesNoEnv()">💾 Salvar no .env do
+            Projeto</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="alternarPainelChaves()">✕ Fechar</button>
+        </div>
+      </div>
+      <p class="hint">As chaves digitadas aqui são guardadas localmente no seu navegador (<code>localStorage</code>) e
+        enviadas nas requisições. Se preferir, clique em <strong>Salvar no .env</strong> para persistir também no
+        servidor/CLI. Campos vazios usam automaticamente o que já estiver no seu <code>.env</code>.</p>
+
+      <div class="keys-grid">
+        <div class="keys-group">
+          <h3>🎵 Geração de Música</h3>
+          <div class="form-group" style="margin:0;">
+            <label for="cfgMusicKey">Suno / AIMusicAPI Key</label>
+            <div class="token-wrapper">
+              <input type="password" id="cfgMusicKey" placeholder="sk_... (ou usa .env)"
+                oninput="persistirChavesLocal()">
+              <button type="button" class="btn-eye" onclick="toggleEye('cfgMusicKey')">👁️</button>
+            </div>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label for="cfgFalKey">Fal.ai Token (MiniMax / ACE-Step)</label>
+            <div class="token-wrapper">
+              <input type="password" id="cfgFalKey" placeholder="Token da Fal.ai (opcional)"
+                oninput="persistirChavesLocal()">
+              <button type="button" class="btn-eye" onclick="toggleEye('cfgFalKey')">👁️</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="keys-group">
+          <h3>✨ Google Gemini (Roteiro + Lyria)</h3>
+          <div class="form-group" style="margin:0;">
+            <label for="cfgGeminiKey">Gemini API Key (Google AI Studio)</label>
+            <div class="token-wrapper">
+              <input type="password" id="cfgGeminiKey" placeholder="AIza... (ou usa .env)"
+                oninput="persistirChavesLocal()">
+              <button type="button" class="btn-eye" onclick="toggleEye('cfgGeminiKey')">👁️</button>
+            </div>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label for="cfgGeminiModel">Modelo Gemini para Análise & Roteiro</label>
+            <select id="cfgGeminiModel" onchange="persistirChavesLocal()">
+              <option value="gemini-2.5-flash">gemini-2.5-flash (Recomendado / Rápido)</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro (Roteiro Ultra Detalhado)</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
             </select>
           </div>
-          <div class="form-group" style="margin-bottom: 0.3rem;">
-            <label for="token">Token / API Key da IA escolhida:</label>
+        </div>
+
+        <div class="keys-group">
+          <h3>🖼️ Microsoft Foundry (FLUX.2-pro)</h3>
+          <div class="form-group" style="margin:0;">
+            <label for="cfgFoundryEndpoint">Endpoint / Target URI do Microsoft Foundry</label>
+            <input type="text" id="cfgFoundryEndpoint" placeholder="https://seu-recurso.services.ai.azure.com"
+              oninput="persistirChavesLocal()">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label for="cfgFoundryKey">Microsoft Foundry API Key</label>
             <div class="token-wrapper">
-              <input type="password" id="token" placeholder="Cole aqui sua API Key (ou deixe vazio para usar a chave do .env)">
-              <button type="button" class="btn-eye" onclick="alternarVisibilidadeToken()">👁️</button>
+              <input type="password" id="cfgFoundryKey" placeholder="Cole sua chave Azure AI Foundry"
+                oninput="persistirChavesLocal()">
+              <button type="button" class="btn-eye" onclick="toggleEye('cfgFoundryKey')">👁️</button>
             </div>
-            <span class="hint" id="motorHint">✅ Se deixar vazio no modo Suno (AIMusicAPI), o sistema usará a chave configurada no seu arquivo .env.</span>
+          </div>
+          <div class="form-row">
+            <div class="form-group" style="margin:0;">
+              <label for="cfgFoundryModel">Modelo</label>
+              <input type="text" id="cfgFoundryModel" value="FLUX.2-pro" oninput="persistirChavesLocal()">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label for="cfgFoundryVersion">API Version</label>
+              <input type="text" id="cfgFoundryVersion" value="preview" oninput="persistirChavesLocal()">
+            </div>
           </div>
         </div>
+      </div>
+      <div id="keysStatusBox" class="status-box"></div>
+    </section>
 
-        <!-- Card 1: Título e Estilo -->
-        <div class="card">
-          <div class="card-title">🎸 2. Título, Gênero & Instrumentação</div>
-          <div class="form-group">
-            <label for="titulo">Título da Música</label>
-            <input type="text" id="titulo" value="Nossa História">
+    <!-- ===================================================================== -->
+    <!-- WORKSPACE 1: ESTÚDIO MUSICAL                                          -->
+    <!-- ===================================================================== -->
+    <main id="workspaceMusica">
+      <div class="grid-layout">
+        <div class="col-stack">
+          <div class="card">
+            <div class="card-title">🤖 1. Motor de IA Musical</div>
+            <div class="form-group">
+              <label for="motor">Escolha a API / Motor de Música:</label>
+              <select id="motor" onchange="atualizarDicaMotor()">
+                <option value="aimusicapi">Suno AI (via AIMusicAPI.ai)</option>
+                <option value="google_lyria_pro">Google Lyria 3.5 / 3 Pro (Música Completa - Gemini API)</option>
+                <option value="google_lyria_clip">Google Lyria 3 Clip (Prévia Rápida 30s - Gemini API)</option>
+                <option value="fal_minimax">MiniMax Music v2.6 (via Fal.ai)</option>
+                <option value="fal_acestep">ACE-Step Open-Source (via Fal.ai)</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0.25rem;">
+              <label for="token">Token rápido (opcional — sobrepõe o painel de Chaves & Tokens):</label>
+              <div class="token-wrapper">
+                <input type="password" id="token"
+                  placeholder="Deixe vazio para usar a chave configurada em 🔑 Chaves & Tokens ou no .env">
+                <button type="button" class="btn-eye" onclick="toggleEye('token')">👁️</button>
+              </div>
+              <span class="hint" id="motorHint">✅ Se deixar vazio, o sistema usará automaticamente a chave configurada
+                no painel 🔑 Chaves & Tokens ou no seu arquivo .env.</span>
+            </div>
           </div>
 
-          <label>Escolha rápida de estilo:</label>
-          <div class="genre-presets" id="presetContainer">
-            <button type="button" class="preset-btn active" data-tags="brazilian pop rock, electric guitar riffs, punchy drums, driving bass, passionate male vocals, 125 bpm">Pop Rock BR</button>
-            <button type="button" class="preset-btn" data-tags="bossa nova, smooth nylon acoustic guitar, soft percussion, warm upright bass, gentle female vocals, intimate vibe">Bossa Nova</button>
-            <button type="button" class="preset-btn" data-tags="brazilian sertanejo, acoustic steel guitar, accordion solo, modern pop drums, expressive male vocals, emotional">Sertanejo</button>
-            <button type="button" class="preset-btn" data-tags="synthwave, 1980s analog synthesizers, gated reverb snare, driving arpeggiator, nostalgic atmospheric vocals, 115 bpm">Synthwave 80s</button>
-            <button type="button" class="preset-btn" data-tags="indie folk pop, acoustic guitar fingerpicking, handclaps, warm vocal harmonies, uplifting chorus, 100 bpm">Indie Pop Acústico</button>
-            <button type="button" class="preset-btn" data-tags="melodic heavy metal, fast double bass drums, heavy distorted guitars, epic melodic guitar solo, powerful soaring vocals">Heavy Metal</button>
-            <button type="button" class="preset-btn" data-tags="melodic lo-fi hip hop, chill Rhodes piano, soft 808 sub bass, relaxed drum groove, smooth vocal flow, 85 bpm">Lo-Fi Trap</button>
-            <button type="button" class="preset-btn" data-tags="contemporary gospel worship, warm atmospheric piano, ambient reverb electric guitar, building drums, soaring emotive vocals, backing choir, uplifting, 74 bpm">Gospel Worship</button>
-            <button type="button" class="preset-btn" data-tags="brazilian pentecostal gospel, powerful passionate female vocals, full gospel choir harmonies, hammond organ, orchestral strings, grand snare drums, inspiring">Gospel Pentecostal</button>
-            <button type="button" class="preset-btn" data-tags="acoustic gospel praise, warm nylon guitar, soft piano chords, gentle cajon percussion, intimate heartfelt vocals, soulful harmonies, 80 bpm">Gospel Acústico</button>
-            <button type="button" class="preset-btn" data-tags="acoustic trap, brazilian love trap, starts with solo nylon acoustic guitar and soft emotional vocals, dynamic beat switch into heavy 808 sub bass, crisp trap hi-hats, melodic autotune rap, 132 bpm">Violão ➡️ Trap (Beat Switch)</button>
-            <button type="button" class="preset-btn" data-tags="brazilian pagode romantico, emotional passionate male vocals, dilsinho and ferrugem style, bright cavaquinho strumming, tantan and pandeiro groove, smooth electric piano, warm bassline, soulful backing vocals, romantic pagode ballad, 88 bpm">Pagode Romântico (Dilsinho & Ferrugem)</button>
+          <div class="card">
+            <div class="card-title">🎸 2. Título, Gênero & Instrumentação</div>
+            <div class="form-group">
+              <label for="titulo">Título da Música</label>
+              <input type="text" id="titulo" value="Nossa História">
+            </div>
+
+            <label style="display:block;margin-bottom:0.45rem;">Escolha rápida de estilo:</label>
+            <div class="genre-presets" id="presetContainer">
+              <button type="button" class="preset-btn active"
+                data-tags="brazilian pop rock, electric guitar riffs, punchy drums, driving bass, passionate male vocals, 125 bpm">Pop
+                Rock BR</button>
+              <button type="button" class="preset-btn"
+                data-tags="bossa nova, smooth nylon acoustic guitar, soft percussion, warm upright bass, gentle female vocals, intimate vibe">Bossa
+                Nova</button>
+              <button type="button" class="preset-btn"
+                data-tags="brazilian sertanejo, acoustic steel guitar, accordion solo, modern pop drums, expressive male vocals, emotional">Sertanejo</button>
+              <button type="button" class="preset-btn"
+                data-tags="synthwave, 1980s analog synthesizers, gated reverb snare, driving arpeggiator, nostalgic atmospheric vocals, 115 bpm">Synthwave
+                80s</button>
+              <button type="button" class="preset-btn"
+                data-tags="indie folk pop, acoustic guitar fingerpicking, handclaps, warm vocal harmonies, uplifting chorus, 100 bpm">Indie
+                Pop Acústico</button>
+              <button type="button" class="preset-btn"
+                data-tags="melodic heavy metal, fast double bass drums, heavy distorted guitars, epic melodic guitar solo, powerful soaring vocals">Heavy
+                Metal</button>
+              <button type="button" class="preset-btn"
+                data-tags="melodic lo-fi hip hop, chill Rhodes piano, soft 808 sub bass, relaxed drum groove, smooth vocal flow, 85 bpm">Lo-Fi
+                Trap</button>
+              <button type="button" class="preset-btn"
+                data-tags="contemporary gospel worship, warm atmospheric piano, ambient reverb electric guitar, building drums, soaring emotive vocals, backing choir, uplifting, 74 bpm">Gospel
+                Worship</button>
+              <button type="button" class="preset-btn"
+                data-tags="brazilian pentecostal gospel, powerful passionate female vocals, full gospel choir harmonies, hammond organ, orchestral strings, grand snare drums, inspiring">Gospel
+                Pentecostal</button>
+              <button type="button" class="preset-btn"
+                data-tags="acoustic gospel praise, warm nylon guitar, soft piano chords, gentle cajon percussion, intimate heartfelt vocals, soulful harmonies, 80 bpm">Gospel
+                Acústico</button>
+              <button type="button" class="preset-btn"
+                data-tags="acoustic trap, brazilian love trap, starts with solo nylon acoustic guitar and soft emotional vocals, dynamic beat switch into heavy 808 sub bass, crisp trap hi-hats, melodic autotune rap, 132 bpm">Violão
+                ➡️ Trap</button>
+              <button type="button" class="preset-btn"
+                data-tags="brazilian pagode romantico, emotional passionate male vocals, dilsinho and ferrugem style, bright cavaquinho strumming, tantan and pandeiro groove, smooth electric piano, warm bassline, soulful backing vocals, romantic pagode ballad, 88 bpm">Pagode
+                Romântico (Dilsinho & Ferrugem)</button>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="tags">Prompt de Estilo / Instrumentos (em inglês para maior precisão)</label>
+              <input type="text" id="tags"
+                value="brazilian pop rock, electric guitar riffs, punchy drums, driving bass, passionate male vocals, 125 bpm">
+            </div>
           </div>
 
-          <div class="form-group" style="margin-bottom: 0;">
-            <label for="tags">Prompt de Estilo / Instrumentos (em inglês para maior precisão)</label>
-            <input type="text" id="tags" value="brazilian pop rock, electric guitar riffs, punchy drums, driving bass, passionate male vocals, 125 bpm">
-          </div>
-        </div>
+          <div class="card">
+            <div class="card-title">📝 3. Letra & Blocos de Arranjo</div>
+            <div class="tag-helpers">
+              <button type="button" class="tag-btn" onclick="inserirTag('[Verse 1]\n')">+ [Verse 1]</button>
+              <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Pre-Chorus]\n')">+ [Pre-Chorus]</button>
+              <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Chorus]\n')">+ [Chorus]</button>
+              <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Verse 2]\n')">+ [Verse 2]</button>
+              <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Bridge]\n')">+ [Bridge]</button>
+              <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Choir]\n')">+ [Choir]</button>
+              <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Guitar Solo]\n')">+ [Guitar Solo]</button>
+              <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Cavaquinho Solo]\n')">+ [Solo Cavaquinho]</button>
+              <button type="button" class="tag-btn"
+                onclick="inserirTag('[Intro - Solo Acoustic Guitar, Soft Vocals, No Drums]\n')">+ [Intro
+                Violão]</button>
+              <button type="button" class="tag-btn"
+                onclick="inserirTag('\n\n[Beat Switch - Heavy 808 Bass, Trap Hi-Hats, Hard Beat]\n')">+ [Virada
+                Trap]</button>
+              <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Outro]\n')">+ [Outro]</button>
+            </div>
 
-        <!-- Card 2: Letra -->
-        <div class="card">
-          <div class="card-title">📝 3. Letra & Blocos de Arranjo</div>
-          <div class="tag-helpers">
-            <button type="button" class="tag-btn" onclick="inserirTag('[Verse 1]\n')">+ [Verse 1]</button>
-            <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Pre-Chorus]\n')">+ [Pre-Chorus]</button>
-            <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Chorus]\n')">+ [Chorus]</button>
-            <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Verse 2]\n')">+ [Verse 2]</button>
-            <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Bridge]\n')">+ [Bridge]</button>
-            <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Choir]\n')">+ [Choir]</button>
-            <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Guitar Solo]\n')">+ [Guitar Solo]</button>
-            <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Cavaquinho Solo]\n')">+ [Solo Cavaquinho]</button>
-            <button type="button" class="tag-btn" onclick="inserirTag('[Intro - Solo Acoustic Guitar, Soft Vocals, No Drums]\n')">+ [Intro Violão]</button>
-            <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Beat Switch - Heavy 808 Bass, Trap Hi-Hats, Hard Beat]\n')">+ [Virada Trap]</button>
-            <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Outro]\n')">+ [Outro]</button>
-          </div>
-
-          <div class="form-group">
-            <textarea id="letra">[Verse 1]
+            <div class="form-group">
+              <textarea id="letra">[Verse 1]
 Foram dias conversando através de um visor
 A distância era grande, mas não parou esse amor
 Até que o grande dia finalmente chegou
@@ -299,50 +1307,523 @@ Nossa história, meu bem, não vai terminar assim
 Eu não consegui dizer...
 Mas eu te amo.
 [Fade out]</textarea>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-block" id="btnGerar" onclick="dispararGeracao()">✨ Gerar
+              Música Completa</button>
+            <div id="statusBox" class="status-box"></div>
+          </div>
+        </div>
+
+        <!-- BIBLIOTECA LATERAL -->
+        <div class="card" style="position: sticky; top: 1rem;">
+          <div class="card-title">🎧 Biblioteca & Criar Clipe</div>
+          <div class="tabs">
+            <button type="button" class="tab-btn active" id="tabGeradas" onclick="mudarAba('geradas')">Músicas
+              Feitas</button>
+            <button type="button" class="tab-btn" id="tabExemplos" onclick="mudarAba('exemplos')">Modelos
+              Prontos</button>
+          </div>
+          <div id="listaGeradas" class="lib-list">
+            <p class="hint">Carregando músicas...</p>
+          </div>
+          <div id="listaExemplos" class="lib-list" style="display:none;">
+            <p class="hint">Carregando modelos...</p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- WORKSPACE 2: ESTÚDIO DE CLIPE IA                                      -->
+    <!-- ===================================================================== -->
+    <main id="workspaceClipe" style="display: none;">
+      <div class="col-stack">
+
+        <!-- BARRA DE PROJETOS EXISTENTES -->
+        <div class="card" style="padding: 1rem 1.4rem;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.8rem;">
+            <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+              <strong>📁 Abrir projeto de clipe salvo:</strong>
+              <select id="selectProjetoSalvo" style="width:auto; min-width:260px;"
+                onchange="aoSelecionarProjetoSalvo()">
+                <option value="">-- Novo projeto de clipe --</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="atualizarStatusClipe()">🔄 Atualizar
+              Listas</button>
+          </div>
+        </div>
+
+        <!-- PASSO 1: ESCOLHER MÚSICA E GERAR ROTEIRO (GEMINI) -->
+        <section class="card">
+          <div class="card-title">
+            <span><span class="step-badge">PASSO 1</span> 🧠 Escolher Música & Gerar Roteiro de Cenas (Google
+              Gemini)</span>
           </div>
 
-          <button type="button" class="btn-submit" id="btnGerar" onclick="dispararGeracao()">✨ Gerar Música Completa</button>
-          <div id="statusBox" class="status-box"></div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="clipeMusicaSelect">Música selecionada (pasta <code>musicas_clipe/</code> e
+                <code>outputs/</code>):</label>
+              <select id="clipeMusicaSelect" onchange="atualizarPlayerMusicaClipe()">
+                <option value="">Carregando músicas...</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="uploadMusicaInput">Ou enviar um arquivo de música do seu computador:</label>
+              <div style="display:flex; gap:0.5rem;">
+                <input type="file" id="uploadMusicaInput" accept=".mp3,.wav,.m4a,.ogg,.flac,.aac"
+                  style="padding:0.45rem;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="enviarMusicaComputador()">📤
+                  Enviar</button>
+              </div>
+            </div>
+          </div>
+
+          <audio id="clipeAudioSelecionado" controls style="width:100%; margin-bottom:1rem; display:none;"></audio>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="clipeEstilo">Estilo Visual do Clipe</label>
+              <select id="clipeEstilo">
+                <option value="Automático (escolher a estética visual ideal para a música)">Automático (Gemini escolhe a
+                  melhor estética)</option>
+                <option value="Cinematográfico Realista (filme 35mm, lentes anamórficas, iluminação dramática)">
+                  Cinematográfico Realista (35mm)</option>
+                <option value="Cyberpunk / Neon Retrofuturista (chuva, luzes neon, atmosfera noturna)">Cyberpunk / Neon
+                  Retrofuturista</option>
+                <option value="Anime Cinematográfico (estilo Makoto Shinkai, cores vibrantes, luz volumétrica)">Anime
+                  Cinematográfico</option>
+                <option value="Vintage / Nostálgico Anos 80-90 (filme Kodak Portra, granulação suave, tons quentes)">
+                  Vintage / Nostálgico Anos 80-90</option>
+                <option value="Surrealista / Poético / Onírico (metáforas visuais, fotografia artística)">Surrealista /
+                  Poético</option>
+                <option value="Performance Musical + Narrativa (artista no palco alternando com história emocional)">
+                  Performance Musical + Narrativa</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="clipeFormato">Formato / Proporção</label>
+              <select id="clipeFormato">
+                <option value="16:9">16:9 — Widescreen (YouTube / 1344×768)</option>
+                <option value="9:16">9:16 — Vertical (Reels / TikTok / 768×1344)</option>
+                <option value="1:1">1:1 — Quadrado (Feed / 1024×1024)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="clipeNumCenas">Quantidade de Cenas</label>
+              <select id="clipeNumCenas">
+                <option value="">Automático (8 a 12 cenas)</option>
+                <option value="6">6 cenas (Clipe ágil)</option>
+                <option value="8">8 cenas (Equilibrado)</option>
+                <option value="10">10 cenas (Detalhado)</option>
+                <option value="12">12 cenas (Cinematográfico)</option>
+                <option value="15">15 cenas (Ritmo rápido)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="clipeInstrucoesExtras">Instruções criativas opcionais (cenário, clima, detalhes
+              desejados):</label>
+            <input type="text" id="clipeInstrucoesExtras"
+              placeholder="Ex.: Clipe em viagem de carro ao pôr do sol com estética cinematográfica...">
+          </div>
+
+          <!-- ELENCO OPCIONAL ANTES DO ROTEIRO -->
+          <div class="cast-add-box" style="margin-top:0; margin-bottom:1rem;">
+            <div
+              style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.55rem;">
+              <strong style="color:#a5f3fc; font-size:0.9rem;">🎭 Fotos de Referência por Personagem (Opcional antes do
+                roteiro — ou adicione depois)</strong>
+              <span class="hint">Suporta até 8 referências simultâneas por cena no FLUX.2-pro</span>
+            </div>
+            <div class="form-row">
+              <div class="form-group" style="margin:0;">
+                <label for="prePersNome">Nome do Personagem</label>
+                <input type="text" id="prePersNome" placeholder="Ex.: Lucas (Cantor)">
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label for="prePersPapel">Papel / Estilo / Roupas</label>
+                <input type="text" id="prePersPapel" placeholder="Ex.: Protagonista, jaqueta preta">
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label for="prePersFoto">Imagem de Referência (.jpg/.png/.webp)</label>
+                <div style="display:flex; gap:0.45rem;">
+                  <input type="file" id="prePersFoto" accept="image/*" style="padding:0.42rem;">
+                  <button type="button" class="btn btn-cyan btn-sm" onclick="adicionarPrePersonagem()">➕ Add</button>
+                </div>
+              </div>
+            </div>
+            <div class="cast-grid" id="prePersonagensLista" style="margin-top:0.65rem;"></div>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-block" id="btnGerarRoteiro" onclick="gerarRoteiroClipe()">
+            🧠 Ouvir Música & Gerar Roteiro de Cenas com Gemini
+          </button>
+          <div id="clipeRoteiroStatus" class="status-box"></div>
+        </section>
+
+        <!-- ÁREA DO PROJETO ATIVO (PASSO 2 + PASSO 3) -->
+        <div id="projetoAtivoArea" class="col-stack" style="display: none;">
+
+          <!-- RESUMO DA ANÁLISE MUSICAL & DIREÇÃO DE ARTE -->
+          <section class="card">
+            <div class="card-title">
+              <span id="projTituloHeader">🎬 Roteiro & Direção de Arte</span>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <a id="linkStoryboardHtml" href="#" target="_blank" class="btn btn-secondary btn-sm">📄 Abrir Storyboard
+                  HTML</a>
+                <a id="linkRoteiroMd" href="#" target="_blank" class="btn btn-secondary btn-sm">📝 Baixar Roteiro
+                  (.md)</a>
+              </div>
+            </div>
+            <div class="analysis-grid" id="projResumoGrid"></div>
+          </section>
+
+          <!-- ELENCO & IMAGENS DE REFERÊNCIA POR PERSONAGEM -->
+          <section class="card">
+            <div class="card-title">
+              <span><span class="step-badge">ELENCO</span> 🎭 Imagens de Referência por Personagem (Multi-Ref
+                FLUX.2-pro)</span>
+              <span class="pill ok" id="contadorPersonagensFoto">0 personagem(ns) com foto</span>
+            </div>
+            <p class="hint">Envie uma foto de referência para cada personagem abaixo. Ao gerar cada cena no
+              <strong>FLUX.2-pro</strong>, as fotos dos personagens marcados naquela cena são enviadas automaticamente
+              nos campos nativos <code>input_image</code>, <code>input_image_2</code>... preservando rosto e identidade.
+            </p>
+
+            <div class="cast-grid" id="projElencoGrid"></div>
+
+            <div class="cast-add-box">
+              <strong style="display:block; margin-bottom:0.55rem; font-size:0.88rem; color:#c4b5fd;">➕ Adicionar Novo
+                Personagem ao Clipe</strong>
+              <div class="form-row">
+                <div class="form-group" style="margin:0;">
+                  <label for="novoPersNome">Nome</label>
+                  <input type="text" id="novoPersNome" placeholder="Ex.: Marina">
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label for="novoPersPapel">Papel / Descrição Visual</label>
+                  <input type="text" id="novoPersPapel" placeholder="Ex.: Par romântico, vestido claro">
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label for="novoPersFoto">Foto de Referência</label>
+                  <div style="display:flex; gap:0.45rem;">
+                    <input type="file" id="novoPersFoto" accept="image/*" style="padding:0.42rem;">
+                    <button type="button" class="btn btn-success btn-sm" onclick="adicionarPersonagemNoProjeto()">➕
+                      Salvar</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div id="elencoStatusBox" class="status-box"></div>
+          </section>
+
+          <!-- PASSO 2: GERAR, REVISAR, REMOVER E CORRIGIR IMAGENS DAS CENAS -->
+          <section class="card">
+            <div class="card-title">
+              <span><span class="step-badge">PASSO 2</span> 🖼️ Gerar & Revisar Imagens das Cenas (Microsoft Foundry
+                FLUX.2-pro)</span>
+              <span class="pill ok" id="contadorCenasProntas">0 / 0 cenas com imagem</span>
+            </div>
+
+            <div class="scenes-toolbar">
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.7rem;">
+                <button type="button" class="btn btn-cyan" id="btnGerarTodas" onclick="gerarTodasImagensPendentes()">
+                  🎨 Gerar Imagens de Todas as Cenas Pendentes
+                </button>
+                <button type="button" class="btn btn-danger btn-sm" id="btnPararLote" onclick="pararGeracaoLote()"
+                  style="display:none;">
+                  ⏹️ Parar Lote
+                </button>
+                <label class="checkbox-label">
+                  <input type="checkbox" id="chkRefConsistencia">
+                  Usar 1ª cena aprovada como referência visual (consistência)
+                </label>
+              </div>
+              <span class="hint">Se alguma cena ficar estranha, clique em <strong>🔄 Corrigir & Regerar</strong> ou
+                <strong>🗑️ Remover Imagem</strong> direto no card dela.</span>
+              <div class="progress-bar-wrap">
+                <div class="progress-bar-fill" id="progressoCenasFill"></div>
+              </div>
+            </div>
+
+            <div id="clipeCenasStatus" class="status-box" style="margin-top:0; margin-bottom:1rem;"></div>
+
+            <div class="scenes-grid" id="scenesGrid"></div>
+          </section>
+
+          <!-- PASSO 3: GERAR O CLIPE FINAL -->
+          <section class="card">
+            <div class="card-title">
+              <span><span class="step-badge">PASSO 3</span> 🎬 Montar & Exportar o Clipe Final</span>
+              <span class="pill" id="pillMotorVideo">Verificando renderizador...</span>
+            </div>
+
+            <p class="hint" id="clipeProntidaoTexto" style="margin-bottom: 1rem;">
+              Gere as imagens das cenas acima e depois clique em gerar o clipe para unir todas as fotos sincronizadas
+              com a música.
+            </p>
+
+            <div style="display:flex; flex-wrap:wrap; gap:1.2rem; margin-bottom:1rem;">
+              <label class="checkbox-label">
+                <input type="checkbox" id="chkKenBurns" checked>
+                Movimento cinematográfico (Ken Burns — zoom/pan suave)
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="chkCrossfade" checked>
+                Transições suaves (Crossfade entre cenas)
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="chkLegendas" checked>
+                Exibir trechos da letra como legenda no clipe
+              </label>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+              <button type="button" class="btn btn-secondary" id="btnPreviewClipe"
+                onclick="alternarPreviewSincronizado()">
+                ▶️ Pré-visualizar Clipe Sincronizado
+              </button>
+              <button type="button" class="btn btn-success" id="btnGerarClipeFinal" onclick="gerarClipeFinal()">
+                🎬 Gerar Vídeo do Clipe Final
+              </button>
+              <button type="button" class="btn btn-cyan" id="btnGerarFfmpeg" onclick="gerarClipeFfmpeg()"
+                style="display:none;">
+                ⚡ Renderizar MP4 Rápido (FFmpeg Servidor)
+              </button>
+              <button type="button" class="btn btn-danger btn-sm" id="btnCancelarRender"
+                onclick="cancelarRenderNavegador()" style="display:none;">
+                ⏹️ Cancelar Gravação
+              </button>
+            </div>
+
+            <div id="clipeVideoStatus" class="status-box" style="margin-top:0; margin-bottom:1rem;"></div>
+
+            <!-- PALCO CANVAS (PREVIEW AO VIVO + RENDERIZAÇÃO NO NAVEGADOR) -->
+            <div class="stage-wrap" id="stageCanvasWrap" style="display:none;">
+              <canvas id="clipCanvas" width="1280" height="720"></canvas>
+              <div style="width:100%; max-width:780px;">
+                <audio id="previewAudioEl" controls style="width:100%;"></audio>
+                <div class="progress-bar-wrap" id="renderProgressWrap" style="display:none;">
+                  <div class="progress-bar-fill" id="renderProgressFill"></div>
+                </div>
+                <p class="hint" id="stageInfoText" style="text-align:center; margin-top:0.45rem;"></p>
+              </div>
+            </div>
+
+            <!-- PLAYER DO VÍDEO FINAL EXPORTADO -->
+            <div id="videoFinalArea" style="display:none; margin-top:1.1rem;">
+              <h3 style="color:#6ee7b7; margin-bottom:0.6rem;">🎉 Clipe Final Pronto!</h3>
+              <video id="videoFinalPlayer" controls></video>
+              <div style="display:flex; flex-wrap:wrap; gap:0.7rem; margin-top:0.8rem;">
+                <a id="btnDownloadVideoFinal" href="#" download="clipe_final.webm" class="btn btn-success">⬇️ Baixar
+                  Vídeo do Clipe</a>
+                <a id="btnAbrirStoryboardFinal" href="#" target="_blank" class="btn btn-secondary">📄 Ver Storyboard
+                  Completo</a>
+              </div>
+            </div>
+          </section>
+
         </div>
       </div>
+    </main>
+  </div>
 
-      <!-- COLUNA DIREITA: BIBLIOTECA & EXEMPLOS -->
-      <div class="card" style="position: sticky; top: 1rem;">
-        <div class="card-title">🎧 Biblioteca & Prompts de Exemplo</div>
-        <div class="tabs">
-          <button type="button" class="tab-btn active" id="tabGeradas" onclick="mudarAba('geradas')">Músicas Feitas</button>
-          <button type="button" class="tab-btn" id="tabExemplos" onclick="mudarAba('exemplos')">Modelos Prontos</button>
-        </div>
-
-        <div id="listaGeradas" class="lib-list">
-          <p class="hint">Carregando músicas geradas...</p>
-        </div>
-
-        <div id="listaExemplos" class="lib-list" style="display: none;">
-          <p class="hint">Carregando modelos...</p>
-        </div>
-      </div>
-    </div>
+  <!-- LIGHTBOX PARA AMPLIAR IMAGENS -->
+  <div class="lightbox" id="lightbox" onclick="fecharLightbox()">
+    <img id="lightboxImg" src="" alt="Ampliação da cena">
   </div>
 
   <script>
+    // =========================================================================
+    // ESTADO GLOBAL & PERSISTÊNCIA DE CHAVES
+    // =========================================================================
     let bibliotecaCache = { musicas_geradas: [], exemplos: [] };
+    let clipeStatusCache = { ffmpeg_disponivel: false, musicas: [], projetos: [] };
+    let envStatusCache = { ai_music_api_key: false, gemini_api_key: false, foundry_endpoint: false, foundry_api_key: false };
+    let projetoAtual = null;
+    let cancelarLoteFlag = false;
+    let prePersonagens = [];
 
-    function alternarVisibilidadeToken() {
-      const input = document.getElementById('token');
-      input.type = input.type === 'password' ? 'text' : 'password';
+    // Estado do Preview / Renderizador Canvas
+    let previewAtivo = false;
+    let previewAnimId = null;
+    let renderAtivo = false;
+    let renderAbortController = null;
+    let imagensCarregadasCache = new Map();
+
+    const LS_KEYS = 'estudio_ia_chaves_v1';
+
+    function toggleEye(id) {
+      const el = document.getElementById(id);
+      el.type = el.type === 'password' ? 'text' : 'password';
     }
 
+    function alternarPainelChaves(forcarAbrir) {
+      const p = document.getElementById('keysPanel');
+      if (typeof forcarAbrir === 'boolean') p.classList.toggle('open', forcarAbrir);
+      else p.classList.toggle('open');
+    }
+
+    function trocarWorkspace(ws) {
+      const isMusica = ws === 'musica';
+      document.getElementById('workspaceMusica').style.display = isMusica ? 'block' : 'none';
+      document.getElementById('workspaceClipe').style.display = isMusica ? 'none' : 'block';
+      document.getElementById('wsTabMusica').classList.toggle('active', isMusica);
+      document.getElementById('wsTabClipe').classList.toggle('active', !isMusica);
+      if (!isMusica) atualizarStatusClipe();
+    }
+
+    function lerChavesUI() {
+      return {
+        ai_music_api_key: document.getElementById('cfgMusicKey').value.trim(),
+        fal_api_key: document.getElementById('cfgFalKey').value.trim(),
+        gemini_api_key: document.getElementById('cfgGeminiKey').value.trim(),
+        gemini_model: document.getElementById('cfgGeminiModel').value,
+        foundry_endpoint: document.getElementById('cfgFoundryEndpoint').value.trim(),
+        foundry_api_key: document.getElementById('cfgFoundryKey').value.trim(),
+        foundry_model: document.getElementById('cfgFoundryModel').value.trim() || 'FLUX.2-pro',
+        foundry_api_version: document.getElementById('cfgFoundryVersion').value.trim() || 'preview',
+      };
+    }
+
+    function persistirChavesLocal() {
+      try {
+        localStorage.setItem(LS_KEYS, JSON.stringify(lerChavesUI()));
+      } catch (e) {}
+      atualizarPillsChaves();
+    }
+
+    function carregarChavesLocal() {
+      try {
+        const salvo = JSON.parse(localStorage.getItem(LS_KEYS) || '{}');
+        if (salvo.ai_music_api_key) document.getElementById('cfgMusicKey').value = salvo.ai_music_api_key;
+        if (salvo.fal_api_key) document.getElementById('cfgFalKey').value = salvo.fal_api_key;
+        if (salvo.gemini_api_key) document.getElementById('cfgGeminiKey').value = salvo.gemini_api_key;
+        if (salvo.gemini_model) document.getElementById('cfgGeminiModel').value = salvo.gemini_model;
+        if (salvo.foundry_endpoint) document.getElementById('cfgFoundryEndpoint').value = salvo.foundry_endpoint;
+        if (salvo.foundry_api_key) document.getElementById('cfgFoundryKey').value = salvo.foundry_api_key;
+        if (salvo.foundry_model) document.getElementById('cfgFoundryModel').value = salvo.foundry_model;
+        if (salvo.foundry_api_version) document.getElementById('cfgFoundryVersion').value = salvo.foundry_api_version;
+      } catch (e) {}
+    }
+
+    async function carregarStatusEnv() {
+      try {
+        const resp = await fetch('/api/config-chaves');
+        const data = await resp.json();
+        envStatusCache = data.env_status || envStatusCache;
+        const defs = data.defaults || {};
+        if (!document.getElementById('cfgFoundryEndpoint').value && defs.foundry_endpoint) {
+          document.getElementById('cfgFoundryEndpoint').value = defs.foundry_endpoint;
+        }
+        if (defs.foundry_model && !localStorage.getItem(LS_KEYS)) {
+          document.getElementById('cfgFoundryModel').value = defs.foundry_model;
+        }
+        if (defs.foundry_api_version && !localStorage.getItem(LS_KEYS)) {
+          document.getElementById('cfgFoundryVersion').value = defs.foundry_api_version; 
+        }
+        if (defs.gemini_model && !localStorage.getItem(LS_KEYS)) {
+          document.getElementById('cfgGeminiModel').value = defs.gemini_model;
+        }
+        atualizarPillsChaves();
+      } catch (e) {}
+    }
+
+    function atualizarPillsChaves() {
+      const ui = lerChavesUI();
+      const musicOk = Boolean(ui.ai_music_api_key || ui.fal_api_key || envStatusCache.ai_music_api_key);
+      const geminiOk = Boolean(ui.gemini_api_key || envStatusCache.gemini_api_key);
+      const foundryOk = Boolean(
+        (ui.foundry_endpoint || envStatusCache.foundry_endpoint) &&
+        (ui.foundry_api_key || envStatusCache.foundry_api_key)
+      );
+
+      const pM = document.getElementById('pillMusic');
+      pM.className = 'pill ' + (musicOk ? 'ok' : 'warn');
+      pM.textContent = musicOk ? '✔ Música API configurada' : '⚠ Música API pendente';
+
+      const pG = document.getElementById('pillGemini');
+      pG.className = 'pill ' + (geminiOk ? 'ok' : 'warn');
+      pG.textContent = geminiOk ? '✔ Google Gemini configurado' : '⚠ Gemini Key pendente';
+
+      const pF = document.getElementById('pillFoundry');
+      pF.className = 'pill ' + (foundryOk ? 'ok' : 'warn');
+      pF.textContent = foundryOk ? '✔ Microsoft Foundry FLUX.2-pro pronto' : '⚠ Foundry FLUX.2-pro pendente';
+    }
+
+    async function salvarChavesNoEnv() {
+      const box = document.getElementById('keysStatusBox');
+      box.style.display = 'block';
+      box.className = 'status-box info';
+      box.textContent = 'Salvando chaves no arquivo .env...';
+      try {
+        const resp = await fetch('/api/config-chaves', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(lerChavesUI()),
+        });
+        const data = await resp.json();
+        if (data.sucesso) {
+          box.className = 'status-box success';
+          box.textContent = '✔ ' + data.mensagem;
+          await carregarStatusEnv();
+        } else {
+          box.className = 'status-box error';
+          box.textContent = data.erro || 'Erro ao salvar .env';
+        }
+      } catch (e) {
+        box.className = 'status-box error';
+        box.textContent = 'Erro de conexão: ' + e.message;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function abrirLightbox(url) {
+      document.getElementById('lightboxImg').src = url;
+      document.getElementById('lightbox').classList.add('open');
+    }
+    function fecharLightbox() {
+      document.getElementById('lightbox').classList.remove('open');
+    }
+
+    function mostrarStatus(elId, tipo, htmlMsg) {
+      const box = document.getElementById(elId);
+      box.style.display = 'block';
+      box.className = 'status-box ' + tipo;
+      box.innerHTML = htmlMsg;
+    }
+
+    // =========================================================================
+    // WORKSPACE 1: ESTÚDIO MUSICAL
+    // =========================================================================
     function atualizarDicaMotor() {
       const motor = document.getElementById('motor').value;
       const hint = document.getElementById('motorHint');
       if (motor === 'aimusicapi') {
-        hint.innerText = '✅ Se deixar vazio no modo Suno (AIMusicAPI), o sistema usará a chave configurada no seu arquivo .env.';
+        hint.innerText = '✅ Usa o token acima, ou a Suno/AIMusicAPI Key em 🔑 Chaves & Tokens, ou o .env.';
       } else if (motor.startsWith('google_lyria')) {
-        hint.innerText = '🌟 Cole sua API Key do Google AI Studio (aistudio.google.com) acima ou configure GEMINI_API_KEY no .env.';
+        hint.innerText = '🌟 Usa o token acima, ou a Gemini API Key em 🔑 Chaves & Tokens, ou o .env.';
       } else {
-        hint.innerText = '🔑 Cole sua API Key da Fal.ai (fal.ai/dashboard/keys) acima para rodar este motor.';
+        hint.innerText = '🔑 Usa o token acima ou o Fal.ai Token salvo em 🔑 Chaves & Tokens.';
       }
+    }
+
+    function obterTokenParaMotor(motor) {
+      const direto = document.getElementById('token').value.trim();
+      if (direto) return direto;
+      const ui = lerChavesUI();
+      if (motor.startsWith('google_lyria')) return ui.gemini_api_key;
+      if (motor.startsWith('fal_')) return ui.fal_api_key;
+      return ui.ai_music_api_key;
     }
 
     function mudarAba(aba) {
@@ -373,7 +1854,6 @@ Mas eu te amo.
       const elGeradas = document.getElementById('listaGeradas');
       const elExemplos = document.getElementById('listaExemplos');
 
-      // Músicas geradas em outputs/
       if (bibliotecaCache.musicas_geradas.length === 0) {
         elGeradas.innerHTML = '<p class="hint">Nenhuma música salva em outputs/ ainda.</p>';
       } else {
@@ -384,39 +1864,38 @@ Mas eu te amo.
           const durStr = m.duracao ? ` • ${Math.round(Number(m.duracao))}s` : '';
           div.innerHTML = `
             <div class="music-header">
-              ${m.capa ? `<img src="${m.capa}" class="music-cover" alt="Capa">` : `<div class="music-cover" style="display:flex;align-items:center;justify-content:center;">🎵</div>`}
+              ${m.capa ? `<img src="${escapeHtml(m.capa)}" class="music-cover" alt="Capa">` : `<div class="music-cover" style="display:flex;align-items:center;justify-content:center;">🎵</div>`}
               <div class="music-meta">
-                <h4>${m.titulo} (V${idx + 1})</h4>
-                <span class="music-badge">${m.motor}${durStr}</span>
+                <h4>${escapeHtml(m.titulo)}</h4>
+                <span class="music-badge">${escapeHtml(m.motor)}${durStr}</span>
               </div>
             </div>
             <audio controls style="width: 100%; height: 34px;">
-              <source src="${m.arquivo}" type="audio/mpeg">
+              <source src="${escapeHtml(m.arquivo)}" type="audio/mpeg">
             </audio>
-            <div class="prompt-preview">
-              <strong>Prompt utilizado:</strong><br>${m.tags}
+            <div class="prompt-preview"><strong>Prompt:</strong> ${escapeHtml(m.tags)}</div>
+            <div class="item-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="btnLoadGerada${idx}">📋 Carregar</button>
+              <button type="button" class="btn btn-cyan btn-sm" id="btnClipeGerada${idx}">🎬 Gerar Clipe</button>
             </div>
-            <button type="button" class="btn-load" id="btnLoadGerada${idx}">📋 Carregar Prompt e Letra no Editor</button>
           `;
           elGeradas.appendChild(div);
           document.getElementById(`btnLoadGerada${idx}`).onclick = () => carregarNoEditor(m.titulo, m.tags, m.letra);
+          document.getElementById(`btnClipeGerada${idx}`).onclick = () => abrirMusicaNoEstudioClipe(m.arquivo, m.titulo);
         });
       }
 
-      // Exemplos prontos (compositor.py)
       elExemplos.innerHTML = '';
       bibliotecaCache.exemplos.forEach((ex, idx) => {
         const div = document.createElement('div');
         div.className = 'music-item';
         div.innerHTML = `
           <div class="music-meta">
-            <h4>${ex.titulo}</h4>
-            <span class="music-badge">${ex.id}</span>
+            <h4>${escapeHtml(ex.titulo)}</h4>
+            <span class="music-badge">${escapeHtml(ex.id)}</span>
           </div>
-          <div class="prompt-preview">
-            <strong>Prompt de Estilo:</strong><br>${ex.tags}
-          </div>
-          <button type="button" class="btn-load" id="btnLoadEx${idx}">✨ Usar este Exemplo no Editor</button>
+          <div class="prompt-preview"><strong>Prompt:</strong> ${escapeHtml(ex.tags)}</div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnLoadEx${idx}">✨ Usar este Exemplo no Editor</button>
         `;
         elExemplos.appendChild(div);
         document.getElementById(`btnLoadEx${idx}`).onclick = () => carregarNoEditor(ex.titulo, ex.tags, ex.letra);
@@ -445,15 +1924,12 @@ Mas eu te amo.
       const tags = document.getElementById('tags').value.trim();
       const letra = document.getElementById('letra').value.trim();
       const motor = document.getElementById('motor').value;
-      const token = document.getElementById('token').value.trim();
+      const token = obterTokenParaMotor(motor);
       const btn = document.getElementById('btnGerar');
-      const box = document.getElementById('statusBox');
 
       btn.disabled = true;
-      btn.innerText = "⏳ Enviando para a IA...";
-      box.style.display = "block";
-      box.className = "status-box info";
-      box.innerText = "Conectando ao motor selecionado...";
+      btn.innerText = '⏳ Enviando para a IA...';
+      mostrarStatus('statusBox', 'info', 'Conectando ao motor selecionado...');
 
       try {
         const resp = await fetch('/api/gerar', {
@@ -463,103 +1939,1356 @@ Mas eu te amo.
         });
         const data = await resp.json();
 
-        if (data.modo === "rascunho") {
-          box.className = "status-box warning";
-          box.innerHTML = `<strong>⚠️ Modo Rascunho:</strong> ${data.mensagem}<br>Arquivo: <code>outputs/${data.arquivo_salvo}</code>`;
+        if (data.modo === 'rascunho') {
+          mostrarStatus('statusBox', 'warning', `<strong>⚠️ Modo Rascunho:</strong> ${escapeHtml(data.mensagem)}<br>Arquivo: <code>outputs/${escapeHtml(data.arquivo_salvo)}</code>`);
         } else if (data.sucesso && data.audio_url_direto) {
-          box.className = "status-box success";
-          box.innerHTML = `
-            <h3>🎵 "${titulo}" gerada com ${data.motor}!</h3>
-            <audio controls autoplay style="width: 100%; margin: 0.7rem 0;">
-              <source src="${data.audio_url_direto}" type="audio/mpeg">
+          mostrarStatus('statusBox', 'success', `
+            <h3 style="margin-bottom:0.5rem;">🎵 "${escapeHtml(titulo)}" gerada com ${escapeHtml(data.motor)}!</h3>
+            <audio controls autoplay style="width: 100%; margin: 0.5rem 0 0.8rem;">
+              <source src="${escapeHtml(data.audio_url_direto)}" type="audio/mpeg">
             </audio>
-            <a href="${data.audio_url_direto}" target="_blank" download="${data.arquivo_nome || 'musica.mp3'}" style="display: inline-block; background: #10b981; color: white; padding: 0.5rem 1rem; border-radius: 6px; text-decoration: none; font-weight: 600;">⬇️ Baixar Arquivo</a>
-          `;
+            <div style="display:flex; flex-wrap:wrap; gap:0.6rem;">
+              <a href="${escapeHtml(data.audio_url_direto)}" download="${escapeHtml(data.arquivo_nome || 'musica.mp3')}" class="btn btn-success btn-sm">⬇️ Baixar MP3</a>
+              <button type="button" class="btn btn-cyan btn-sm" onclick="abrirMusicaNoEstudioClipe('${escapeHtml(data.audio_url_direto)}', '${escapeHtml(titulo)}')">🎬 Gerar Clipe desta Música</button>
+            </div>
+          `);
           carregarBiblioteca();
         } else if (data.sucesso) {
-          box.className = "status-box info";
           const res = data.resultado || {};
           const taskId = res.request_id || res.taskId || res.task_id || res.id || (res.data && (res.data.taskId || res.data.task_id || res.data.id));
-          const statusUrl = res.status_url || "";
-          const responseUrl = res.response_url || "";
-
-          box.innerHTML = `<strong>🎉 Enviado para geração!</strong><br>` +
-                          `Motor: <code>${motor}</code> | ID: <code>${taskId || JSON.stringify(res)}</code><br><br>` +
-                          `<div id="pollingStatus">⏳ Sintetizando música... Aguarde cerca de 1 minuto.</div>`;
-
-          if (taskId) {
-            iniciarMonitoramento(taskId, motor, token, statusUrl, responseUrl, titulo);
-          }
+          const statusUrl = res.status_url || '';
+          const responseUrl = res.response_url || '';
+          mostrarStatus('statusBox', 'info',
+            `<strong>🎉 Enviado para geração!</strong><br>Motor: <code>${escapeHtml(motor)}</code> | ID: <code>${escapeHtml(taskId || JSON.stringify(res))}</code><br><br>` +
+            `<div id="pollingStatus">⏳ Sintetizando música... Aguarde cerca de 1 minuto.</div>`
+          );
+          if (taskId) iniciarMonitoramento(taskId, motor, token, statusUrl, responseUrl, titulo, tags, letra);
         } else {
-          box.className = "status-box warning";
-          box.innerText = data.erro || "Ocorreu um erro ao gerar.";
+          mostrarStatus('statusBox', 'warning', escapeHtml(data.erro || 'Ocorreu um erro ao gerar.'));
         }
       } catch (e) {
-        box.className = "status-box warning";
-        box.innerText = "Erro de conexão: " + e.message;
+        mostrarStatus('statusBox', 'error', 'Erro de conexão: ' + escapeHtml(e.message));
       } finally {
         btn.disabled = false;
-        btn.innerText = "✨ Gerar Música Completa";
+        btn.innerText = '✨ Gerar Música Completa';
       }
     }
 
-    async function iniciarMonitoramento(taskId, motor, token, statusUrl, responseUrl, titulo) {
+    async function iniciarMonitoramento(taskId, motor, token, statusUrl, responseUrl, titulo, tags, letra) {
       const pStatus = document.getElementById('pollingStatus');
-      const box = document.getElementById('statusBox');
       let tentativas = 0;
       const maxTentativas = 36;
 
       const intervalo = setInterval(async () => {
         tentativas++;
-        pStatus.innerText = `⏳ Sintetizando áudio... Verificação ${tentativas}/${maxTentativas}`;
-
+        if (pStatus) pStatus.innerText = `⏳ Sintetizando áudio... Verificação ${tentativas}/${maxTentativas}`;
         try {
-          const params = new URLSearchParams({
-            taskId, motor, token, statusUrl, responseUrl
-          });
+          const params = new URLSearchParams({ taskId, motor, token, statusUrl, responseUrl });
           const resp = await fetch(`/api/status-task?${params.toString()}`);
           const data = await resp.json();
 
           let audioUrl = data.audio_url || null;
           let sunoData = null;
-
           if (!audioUrl) {
             if (data && data.data && Array.isArray(data.data)) sunoData = data.data;
-            else if (data && data.data && data.data.response && data.data.response.sunoData) sunoData = data.data.response.sunoData;
-            else if (data && data.response && data.response.sunoData) sunoData = data.response.sunoData;
-
-            if (sunoData && sunoData.length > 0) {
-              audioUrl = sunoData[0].audio_url || sunoData[0].stream_audio_url;
-            }
+            else if (data?.data?.response?.sunoData) sunoData = data.data.response.sunoData;
+            else if (data?.response?.sunoData) sunoData = data.response.sunoData;
+            if (sunoData && sunoData.length > 0) audioUrl = sunoData[0].audio_url || sunoData[0].stream_audio_url;
           }
 
           if (audioUrl) {
             clearInterval(intervalo);
+            // Garante salvamento local em outputs/ para poder gerar o clipe imediatamente
+            let arquivoLocal = audioUrl;
+            try {
+              const saveResp = await fetch('/api/clipe/garantir-audio-local', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: audioUrl,  titulo, tags, letra, motor }),
+              });
+              const saveData = await saveResp.json();
+              if (saveData.sucesso && saveData.arquivo) arquivoLocal = saveData.arquivo;
+            } catch (e) {}
+
             const nomeArquivo = `${titulo.replace(/\s+/g, '_')}.mp3`;
-            const urlDownload = `/api/download?url=${encodeURIComponent(audioUrl)}&nome=${encodeURIComponent(nomeArquivo)}`;
-            box.className = "status-box success";
-            box.innerHTML = `
-              <h3>🎵 "${titulo}" está pronta!</h3>
-              <audio controls autoplay style="width: 100%; margin: 0.7rem 0;">
-                <source src="${audioUrl}" type="audio/mpeg">
+            const urlDownload = `/api/download?url=${encodeURIComponent(arquivoLocal)}&nome=${encodeURIComponent(nomeArquivo)}`;
+            mostrarStatus('statusBox', 'success', `
+              <h3 style="margin-bottom:0.5rem;">🎵 "${escapeHtml(titulo)}" está pronta!</h3>
+              <audio controls autoplay style="width: 100%; margin: 0.5rem 0 0.8rem;">
+                <source src="${escapeHtml(arquivoLocal)}" type="audio/mpeg">
               </audio>
-              <a href="${urlDownload}" download="${nomeArquivo}" style="display: inline-block; background: #10b981; color: white; padding: 0.5rem 1rem; border-radius: 6px; text-decoration: none; font-weight: 600;">⬇️ Baixar MP3</a>
-            `;
+              <div style="display:flex; flex-wrap:wrap; gap:0.6rem;">
+                <a href="${urlDownload}" download="${escapeHtml(nomeArquivo)}" class="btn btn-success btn-sm">⬇️ Baixar MP3</a>
+                <button type="button" class="btn btn-cyan btn-sm" onclick="abrirMusicaNoEstudioClipe('${escapeHtml(arquivoLocal)}', '${escapeHtml(titulo)}')">🎬 Gerar Clipe desta Música</button>
+              </div>
+            `);
             carregarBiblioteca();
             return;
           }
 
           if (tentativas >= maxTentativas) {
             clearInterval(intervalo);
-            pStatus.innerHTML = `O processamento está demorando mais que o normal. Verifique o histórico no painel da sua API.`;
+            if (pStatus) pStatus.innerText = 'O processamento está demorando mais que o normal. Verifique no painel da API.';
           }
         } catch (err) {
-          console.error("Erro no polling:", err);
+          console.error('Erro no polling:', err);
         }
       }, 10000);
     }
 
+    async function abrirMusicaNoEstudioClipe(arquivoUrl, titulo) {
+      trocarWorkspace('clipe');
+      await atualizarStatusClipe();
+      const sel = document.getElementById('clipeMusicaSelect');
+      let encontrado = false;
+      for (const opt of sel.options) {
+        if (opt.value === arquivoUrl) {
+          sel.value = arquivoUrl;
+          encontrado = true;
+          break;
+        }
+      }
+      if (!encontrado && arquivoUrl) {
+        const opt = new Option(`${titulo || arquivoUrl} (${arquivoUrl})`, arquivoUrl, true, true);
+        sel.add(opt);
+      }
+      atualizarPlayerMusicaClipe();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // WORKSPACE 2: ESTÚDIO DE CLIPE IA
+    // =========================================================================
+    async function atualizarStatusClipe() {
+      try {
+        const resp = await fetch('/api/clipe/status');
+        clipeStatusCache = await resp.json();
+
+        // Dropdown de músicas
+        const selM = document.getElementById('clipeMusicaSelect');
+        const atualM = selM.value;
+        selM.innerHTML = '';
+        if (!clipeStatusCache.musicas.length) {
+          selM.add(new Option('Nenhuma música encontrada — envie uma ao lado', ''));
+        } else {
+          clipeStatusCache.musicas.forEach(m => {
+            const label = `[${m.origem}] ${m.nome} (${m.tamanho_mb} MB)`;
+            selM.add(new Option(label, m.arquivo));
+          });
+          if (atualM && [...selM.options].some(o => o.value === atualM)) selM.value = atualM;
+        }
+        atualizarPlayerMusicaClipe();
+
+        // Dropdown de projetos salvos
+        const selP = document.getElementById('selectProjetoSalvo');
+        const atualP = projetoAtual?.projeto_id || selP.value;
+        selP.innerHTML = '<option value="">-- Novo projeto de clipe --</option>';
+        clipeStatusCache.projetos.forEach(p => {
+          const icone = p.tem_video ? '🎬' : (p.cenas_com_imagem > 0 ? '🖼️' : '📝');
+          const label = `${icone} ${p.titulo} (${p.cenas_com_imagem}/${p.total_cenas} cenas • ${p.formato})`;
+          selP.add(new Option(label, p.projeto_id));
+        });
+        if (atualP && [...selP.options].some(o => o.value === atualP)) selP.value = atualP;
+
+        // Status do motor de vídeo (FFmpeg vs Navegador)
+        const pillV = document.getElementById('pillMotorVideo');
+        const btnFfmpeg = document.getElementById('btnGerarFfmpeg');
+        if (clipeStatusCache.ffmpeg_disponivel) {
+          pillV.className = 'pill ok';
+          pillV.textContent = '⚡ FFmpeg disponível + Renderizador Navegador';
+          btnFfmpeg.style.display = 'inline-flex';
+        } else {
+          pillV.className = 'pill ok';
+          pillV.textContent = '🎬 Renderizador HD no Navegador pronto (sem FFmpeg)';
+          btnFfmpeg.style.display = 'none';
+        }
+      } catch (e) {
+        console.error('Erro ao atualizar status do clipe:', e);
+      }
+    }
+
+    function atualizarPlayerMusicaClipe() {
+      const url = document.getElementById('clipeMusicaSelect').value;
+      const player = document.getElementById('clipeAudioSelecionado');
+      if (url) {
+        player.src = url;
+        player.style.display = 'block';
+      } else {
+        player.style.display = 'none';
+      }
+    }
+
+    async function enviarMusicaComputador() {
+      const input = document.getElementById('uploadMusicaInput');
+      const file = input.files[0];
+      if (!file) {
+        mostrarStatus('clipeRoteiroStatus', 'warning', 'Selecione um arquivo de áudio (.mp3, .wav, .m4a...) primeiro.');
+        return;
+      }
+      mostrarStatus('clipeRoteiroStatus', 'info', `Enviando "${escapeHtml(file.name)}" para musicas_clipe/...`);
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const resp = await fetch('/api/clipe/upload-musica', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename: file.name, data_b64: reader.result }),
+          });
+          const data = await resp.json();
+          if (data.sucesso) {
+            mostrarStatus('clipeRoteiroStatus', 'success', `✔ Música "${escapeHtml(data.nome)}" enviada e selecionada!`);
+            await atualizarStatusClipe();
+            document.getElementById('clipeMusicaSelect').value = data.arquivo;
+            atualizarPlayerMusicaClipe();
+            input.value = '';
+          } else {
+            mostrarStatus('clipeRoteiroStatus', 'error', escapeHtml(data.erro));
+          }
+        } catch (e) {
+          mostrarStatus('clipeRoteiroStatus', 'error', 'Erro no upload: ' + escapeHtml(e.message));
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function aoSelecionarProjetoSalvo() {
+      const pid = document.getElementById('selectProjetoSalvo').value;
+      if (!pid) {
+        projetoAtual = null;
+        document.getElementById('projetoAtivoArea').style.display = 'none';
+        return;
+      }
+      try {
+        const resp = await fetch(`/api/clipe/projeto?id=${encodeURIComponent(pid)}`);
+        const data = await resp.json();
+        if (data.sucesso) {
+          carregarProjetoNaUI(data);
+        } else {
+          mostrarStatus('clipeRoteiroStatus', 'error', escapeHtml(data.erro));
+        }
+      } catch (e) {
+        mostrarStatus('clipeRoteiroStatus', 'error', 'Erro ao abrir projeto: ' + escapeHtml(e.message));
+      }
+    }
+
+    function lerArquivoComoDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Falha ao ler arquivo de imagem.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function adicionarPrePersonagem() {
+      const nome = document.getElementById('prePersNome').value.trim();
+      const papel = document.getElementById('prePersPapel').value.trim();
+      const inputFoto = document.getElementById('prePersFoto');
+      if (!nome) {
+        mostrarStatus('clipeRoteiroStatus', 'warning', 'Informe o nome do personagem para adicionar.');
+        return;
+      }
+      let imagem_b64 = '';
+      let filename = '';
+      if (inputFoto.files[0]) {
+        imagem_b64 = await lerArquivoComoDataURL(inputFoto.files[0]);
+        filename = inputFoto.files[0].name;
+      }
+      prePersonagens.push({ nome, papel, descricao_visual: papel, imagem_b64, filename });
+      document.getElementById('prePersNome').value = '';
+      document.getElementById('prePersPapel').value = '';
+      inputFoto.value = '';
+      renderizarPrePersonagens();
+    }
+
+    function removerPrePersonagem(idx) {
+      prePersonagens.splice(idx, 1);
+      renderizarPrePersonagens();
+    }
+
+    function renderizarPrePersonagens() {
+      const el = document.getElementById('prePersonagensLista');
+      if (!prePersonagens.length) {
+        el.innerHTML = '';
+        return;
+      }
+      el.innerHTML = prePersonagens.map((p, idx) => `
+        <div class="cast-card ${p.imagem_b64 ? 'has-photo' : ''}">
+          <div class="cast-top">
+            ${p.imagem_b64
+              ? `<img src="${p.imagem_b64}" class="cast-avatar" onclick="abrirLightbox('${p.imagem_b64}')">`
+              : `<div class="cast-avatar">👤</div>`}
+            <div class="cast-info" style="flex:1;">
+              <h4>${escapeHtml(p.nome)}</h4>
+              <p>${escapeHtml(p.papel || 'Sem descrição')}</p>
+              <span class="music-badge" style="margin-top:4px;">${p.imagem_b64 ? '✔ Com foto ref' : 'Sem foto ainda'}</span>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" onclick="removerPrePersonagem(${idx})">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function gerarRoteiroClipe() {
+      const musica = document.getElementById('clipeMusicaSelect').value;
+      if (!musica) {
+        mostrarStatus('clipeRoteiroStatus', 'warning', 'Selecione ou envie uma música primeiro.');
+        return;
+      }
+      const ui = lerChavesUI();
+      const btn = document.getElementById('btnGerarRoteiro');
+      btn.disabled = true;
+      btn.textContent = '⏳ Gemini está ouvindo a música e dirigindo as cenas...';
+      mostrarStatus('clipeRoteiroStatus', 'info', '🎧 Enviando áudio para a API do Google Gemini. Isso leva cerca de 15 a 40 segundos conforme o tamanho da música...');
+
+      try {
+        const resp = await fetch('/api/clipe/gerar-roteiro', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            musica,
+            estilo: document.getElementById('clipeEstilo').value,
+            formato: document.getElementById('clipeFormato').value,
+            num_cenas: document.getElementById('clipeNumCenas').value || null,
+            instrucoes_extras: document.getElementById('clipeInstrucoesExtras').value.trim(),
+            personagens: prePersonagens,
+            gemini_api_key: ui.gemini_api_key,
+            gemini_model: ui.gemini_model,
+            foundry_model: ui.foundry_model,
+          }),
+        });
+        const data = await resp.json();
+        if (!data.sucesso) {
+          mostrarStatus('clipeRoteiroStatus', 'error', `<strong>Erro no Gemini:</strong> ${escapeHtml(data.erro)}<br><span class="hint">Verifique sua <code>GEMINI_API_KEY</code> no botão 🔑 Chaves & Tokens.</span>`);
+          return;
+        }
+        mostrarStatus('clipeRoteiroStatus', 'success', `✔ Roteiro com <strong>${data.roteiro.cenas.length} cenas</strong> gerado com sucesso! Agora gere as imagens das cenas abaixo no Microsoft Foundry FLUX.2-pro.`);
+        await atualizarStatusClipe();
+        carregarProjetoNaUI(data);
+        document.getElementById('projetoAtivoArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (e) {
+        mostrarStatus('clipeRoteiroStatus', 'error', 'Erro de conexão: ' + escapeHtml(e.message));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🧠 Ouvir Música & Gerar Roteiro de Cenas com Gemini';
+      }
+    }
+
+    function carregarProjetoNaUI(data) {
+      projetoAtual = data;
+      pararPreviewSincronizado();
+      document.getElementById('projetoAtivoArea').style.display = 'flex';
+
+      const selP = document.getElementById('selectProjetoSalvo');
+      if ([...selP.options].some(o => o.value === data.projeto_id)) selP.value = data.projeto_id;
+
+      const r = data.roteiro;
+      const analise = r.analise_musical || {};
+      const arte = r.direcao_arte || {};
+      const meta = r._metadados || {};
+
+      document.getElementById('projTituloHeader').textContent = `🎬 ${analise.titulo_sugerido || data.projeto_id} (${meta.formato || '16:9'})`;
+      document.getElementById('linkStoryboardHtml').href = data.storyboard_url;
+      document.getElementById('linkRoteiroMd').href = data.roteiro_md_url;
+      document.getElementById('btnAbrirStoryboardFinal').href = data.storyboard_url;
+
+      const paletaHtml = (arte.paleta_cores || []).map(c => `<span class="color-chip">${escapeHtml(c)}</span>`).join('');
+      document.getElementById('projResumoGrid').innerHTML = `
+        <div class="info-panel">
+          <h4>🎵 Análise Musical</h4>
+          <p><strong>Estilo:</strong> ${escapeHtml(analise.genero_estilo)} • <strong>BPM:</strong> ${escapeHtml(analise.bpm_estimado)} • <strong>Duração:</strong> ${escapeHtml(analise.duracao_estimada)}</p>
+          <p style="margin-top:0.4rem;"><strong>Clima:</strong> ${escapeHtml(analise.clima_emocional)}</p>
+          <p style="margin-top:0.4rem;">${escapeHtml(analise.resumo_narrativo)}</p>
+          ${analise.transcricao_letra ? `<details style="margin-top:0.6rem;"><summary style="cursor:pointer;color:#a78bfa;font-weight:600;">📝 Ver letra transcrita</summary><pre style="white-space:pre-wrap;font-size:0.78rem;color:#cbd5e1;margin-top:0.5rem;">${escapeHtml(analise.transcricao_letra)}</pre></details>` : ''}
+        </div>
+        <div class="info-panel">
+          <h4>🎨 Direção de Arte & Consistência</h4>
+          <p><strong>Conceito:</strong> ${escapeHtml(arte.conceito_clipe)}</p>
+          <p style="margin-top:0.4rem;"><strong>Estética:</strong> ${escapeHtml(arte.estilo_visual)}</p>
+          <div style="margin-top:0.45rem;">${paletaHtml}</div>
+          ${arte.guia_consistencia_personagens ? `<details style="margin-top:0.6rem;"><summary style="cursor:pointer;color:#a78bfa;font-weight:600;">👤 Guia de Consistência Visual (EN)</summary><p style="font-size:0.8rem;color:#cbd5e1;margin-top:0.4rem;">${escapeHtml(arte.guia_consistencia_personagens)}</p></details>` : ''}
+        </div>
+      `;
+
+      renderizarElencoProjeto();
+      renderizarGradeCenas();
+
+      // Mostra vídeo final se já existir
+      if (data.video_url) {
+        exibirVideoFinal(data.video_url);
+      } else {
+        document.getElementById('videoFinalArea').style.display = 'none';
+      }
+    }
+
+    function renderizarElencoProjeto() {
+      if (!projetoAtual) return;
+      const elenco = projetoAtual.roteiro.personagens || [];
+      const comFoto = elenco.filter(p => Boolean(p.imagem_url)).length;
+      document.getElementById('contadorPersonagensFoto').textContent =
+        `${comFoto} de ${elenco.length} personagem(ns) com foto de referência`;
+
+      const grid = document.getElementById('projElencoGrid');
+      if (!elenco.length) {
+        grid.innerHTML = '<p class="hint">Nenhum personagem cadastrado ainda. Adicione um personagem abaixo com foto de referência para manter o mesmo rosto nas cenas.</p>';
+        return;
+      }
+
+      grid.innerHTML = '';
+      elenco.forEach(p => {
+        const pid = p.id;
+        const temFoto = Boolean(p.imagem_url);
+        const card = document.createElement('div');
+        card.className = 'cast-card' + (temFoto ? ' has-photo' : '');
+        card.innerHTML = `
+          <div class="cast-top">
+            ${temFoto
+              ? `<img src="${escapeHtml(p.imagem_url)}" class="cast-avatar" alt="${escapeHtml(p.nome)}" onclick="abrirLightbox('${escapeHtml(p.imagem_url)}')">`
+              : `<div class="cast-avatar" title="Envie uma foto de referência">👤</div>`}
+            <div class="cast-info" style="flex:1;">
+              <h4>${escapeHtml(p.nome)}</h4>
+              <p>${escapeHtml(p.papel || p.descricao_visual || 'Personagem do clipe')}</p>
+              <span class="music-badge" style="margin-top:4px; ${temFoto ? 'color:#67e8f9;' : 'color:#fcd34d;'}">
+                ${temFoto ? '✔ Foto de referência ativa' : '⚠ Sem foto de referência'}
+              </span>
+            </div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-top:auto;">
+            <label class="btn btn-cyan btn-sm" style="cursor:pointer;">
+              📤 ${temFoto ? 'Trocar Foto' : 'Enviar Foto'}
+              <input type="file" accept="image/*" style="display:none;" onchange="enviarFotoPersonagem('${escapeHtml(pid)}', this)">
+            </label>
+            ${temFoto ? `<button type="button" class="btn btn-warning btn-sm" onclick="removerFotoPersonagem('${escapeHtml(pid)}')">🗑️ Sem Foto</button>` : ''}
+            <button type="button" class="btn btn-danger btn-sm" onclick="excluirPersonagem('${escapeHtml(pid)}')">❌</button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    async function adicionarPersonagemNoProjeto() {
+      if (!projetoAtual) return;
+      const nome = document.getElementById('novoPersNome').value.trim();
+      const papel = document.getElementById('novoPersPapel').value.trim();
+      const inputFoto = document.getElementById('novoPersFoto');
+      if (!nome) {
+        mostrarStatus('elencoStatusBox', 'warning', 'Informe o nome do personagem.');
+        return;
+      }
+      let imagem_b64 = '';
+      let filename = '';
+      if (inputFoto.files[0]) {
+        imagem_b64 = await lerArquivoComoDataURL(inputFoto.files[0]);
+        filename = inputFoto.files[0].name;
+      }
+      mostrarStatus('elencoStatusBox', 'info', `Salvando personagem "${escapeHtml(nome)}"...`);
+      try {
+        const resp = await fetch('/api/clipe/personagem/salvar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            projeto_id: projetoAtual.projeto_id,
+            nome,
+            papel,
+            descricao_visual: papel,
+            imagem_b64,
+            filename,
+          }),
+        });
+        const data = await resp.json();
+        if (!data.sucesso) {
+          mostrarStatus('elencoStatusBox', 'error', escapeHtml(data.erro));
+          return;
+        }
+        projetoAtual = data;
+        document.getElementById('novoPersNome').value = '';
+        document.getElementById('novoPersPapel').value = '';
+        inputFoto.value = '';
+        renderizarElencoProjeto();
+        renderizarGradeCenas();
+        mostrarStatus('elencoStatusBox', 'success', `✔ Personagem "${escapeHtml(nome)}" adicionado! Clique nos chips de personagem em cada cena abaixo para ativá-lo.`);
+      } catch (e) {
+        mostrarStatus('elencoStatusBox', 'error', 'Erro: ' + escapeHtml(e.message));
+      }
+    }
+
+    async function enviarFotoPersonagem(persId, inputEl) {
+      if (!projetoAtual || !inputEl.files[0]) return;
+      const file = inputEl.files[0];
+      mostrarStatus('elencoStatusBox', 'info', `Enviando foto de referência (${escapeHtml(file.name)})...`);
+      try {
+        const imagem_b64 = await lerArquivoComoDataURL(file);
+        const resp = await fetch('/api/clipe/personagem/salvar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            projeto_id: projetoAtual.projeto_id,
+            id: persId,
+            imagem_b64,
+            filename: file.name,
+          }),
+        });
+        const data = await resp.json();
+        if (!data.sucesso) {
+          mostrarStatus('elencoStatusBox', 'error', escapeHtml(data.erro));
+          return;
+        }
+        projetoAtual = data;
+        renderizarElencoProjeto();
+        renderizarGradeCenas();
+        mostrarStatus('elencoStatusBox', 'success', '✔ Foto de referência vinculada! As cenas com este personagem agora enviarão esta foto ao FLUX.2-pro.');
+      } catch (e) {
+        mostrarStatus('elencoStatusBox', 'error', 'Erro ao enviar foto: ' + escapeHtml(e.message));
+      } finally {
+        inputEl.value = '';
+      }
+    }
+
+    async function removerFotoPersonagem(persId) {
+      if (!projetoAtual) return;
+      const resp = await fetch('/api/clipe/personagem/remover-foto', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projeto_id: projetoAtual.projeto_id, id: persId }),
+      });
+      const data = await resp.json();
+      if (data.sucesso) {
+        projetoAtual = data;
+        renderizarElencoProjeto();
+        renderizarGradeCenas();
+        mostrarStatus('elencoStatusBox', 'info', 'Foto de referência removida.');
+      }
+    }
+
+    async function excluirPersonagem(persId) {
+      if (!projetoAtual) return;
+      if (!confirm('Remover este personagem do elenco do clipe?')) return;
+      const resp = await fetch('/api/clipe/personagem/remover', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projeto_id: projetoAtual.projeto_id, id: persId }),
+      });
+      const data = await resp.json();
+      if (data.sucesso) {
+        projetoAtual = data;
+        renderizarElencoProjeto();
+        renderizarGradeCenas();
+        mostrarStatus('elencoStatusBox', 'info', 'Personagem removido do elenco.');
+      }
+    }
+
+    async function alternarPersonagemNaCena(cenaNum, persId) {
+      if (!projetoAtual) return;
+      const cena = (projetoAtual.roteiro.cenas || []).find(c => Number(c.numero) === Number(cenaNum));
+      if (!cena) return;
+      const atual = new Set((cena.personagens_na_cena || []).map(x => String(x)));
+      if (atual.has(persId)) atual.delete(persId);
+      else atual.add(persId);
+
+      const resp = await fetch('/api/clipe/atualizar-cena', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projeto_id: projetoAtual.projeto_id,
+          cena_numero: cenaNum,
+          personagens_na_cena: [...atual],
+        }),
+      });
+      const data = await resp.json();
+      if (data.sucesso) {
+        projetoAtual = data;
+        renderizarGradeCenas();
+      }
+    }
+
+    function renderizarGradeCenas() {
+      if (!projetoAtual) return;
+      const cenas = projetoAtual.roteiro.cenas || [];
+      const formato = projetoAtual.roteiro._metadados?.formato || '16:9';
+      const mediaClass = formato === '9:16' ? 'vertical' : (formato === '1:1' ? 'square' : '');
+      const comImagem = cenas.filter(c => Boolean(c.imagem_url)).length;
+
+      document.getElementById('contadorCenasProntas').textContent = `${comImagem} / ${cenas.length} cenas com imagem`;
+      const pct = cenas.length ? Math.round((comImagem / cenas.length) * 100) : 0;
+      document.getElementById('progressoCenasFill').style.width = `${pct}%`;
+
+      const prontidao = document.getElementById('clipeProntidaoTexto');
+      if (cenas.length > 0 && comImagem === cenas.length) {
+        prontidao.innerHTML = `<strong style="color:#6ee7b7;">✔ Todas as ${cenas.length} cenas possuem imagens geradas!</strong> Você já pode pré-visualizar ou gerar o vídeo final do clipe abaixo.`;
+      } else if (comImagem > 0) {
+        prontidao.innerHTML = `<strong style="color:#fcd34d;">⚡ ${comImagem} de ${cenas.length} cenas já têm imagem.</strong> Você pode gerar as restantes acima ou já testar/montar o clipe com as cenas prontas.`;
+      } else {
+        prontidao.textContent = 'Gere as imagens das cenas no Passo 2 antes de montar o vídeo do clipe.';
+      }
+
+      const grid = document.getElementById('scenesGrid');
+      grid.innerHTML = '';
+
+      cenas.forEach(c => {
+        const num = Number(c.numero);
+        const temImg = Boolean(c.imagem_url);
+        const card = document.createElement('article');
+        card.className = 'scene-card' + (temImg ? ' has-image' : '');
+        card.id = `sceneCard_${num}`;
+
+        const revBadge = c.revisao > 1 ? `<span class="music-badge" style="margin-left:4px;">v${c.revisao}</span>` : '';
+
+        // Chips de personagens presentes nesta cena (para envio multi-ref FLUX.2-pro)
+        const elenco = projetoAtual.roteiro.personagens || [];
+        const ativosSet = new Set((c.personagens_na_cena || []).map(x => String(x).toLowerCase()));
+        let chipsHtml = '';
+        const refsAtivasComFoto = [];
+        if (elenco.length > 0) {
+          chipsHtml = `<div class="scene-chars-wrap"><span style="font-size:0.74rem;color:#9ca3af;margin-right:2px;">👤 Personagens:</span>`;
+          elenco.forEach(p => {
+            const ativo = ativosSet.has(String(p.id).toLowerCase()) || ativosSet.has(String(p.nome).toLowerCase());
+            const temFotoP = Boolean(p.imagem_url);
+            if (ativo && temFotoP) {
+              const slot = refsAtivasComFoto.length === 0 ? 'input_image' : `input_image_${refsAtivasComFoto.length + 1}`;
+              refsAtivasComFoto.push(`${p.nome} (${slot})`);
+            }
+            const cls = ativo ? (temFotoP ? 'active-photo' : 'active-nophoto') : '';
+            const avatarMini = temFotoP ? `<img src="${escapeHtml(p.imagem_url)}" alt="">` : '';
+            const statusIcon = ativo ? (temFotoP ? '✔' : '⚠') : '+';
+            chipsHtml += `<button type="button" class="char-chip ${cls}" title="Clique para incluir/remover ${escapeHtml(p.nome)} nesta cena" onclick="alternarPersonagemNaCena(${num}, '${escapeHtml(p.id)}')">${avatarMini}${escapeHtml(p.nome)} ${statusIcon}</button>`;
+          });
+          chipsHtml += `</div>`;
+        }
+        const refsLineHtml = refsAtivasComFoto.length
+          ? `<div class="ref-used-line">🔗 Multi-ref FLUX.2-pro: ${escapeHtml(refsAtivasComFoto.join(', '))}</div>`
+          : '';
+
+        card.innerHTML = `
+          <div class="scene-head">
+            <span class="scene-num">CENA ${String(num).padStart(2, '0')}</span>
+            <span class="scene-sec">${escapeHtml(c.secao_musica)}${revBadge}</span>
+            <span class="scene-time">${escapeHtml(c.tempo_inicio)} – ${escapeHtml(c.tempo_fim)}</span>
+          </div>
+          <div class="scene-media ${mediaClass}" id="sceneMedia_${num}">
+            ${temImg
+              ? `<img src="${escapeHtml(c.imagem_url)}" alt="Cena ${num}" onclick="abrirLightbox('${escapeHtml(c.imagem_url)}')">`
+              : `<div class="scene-placeholder">
+                   <div style="font-size:2rem;">🖼️</div>
+                   <div>Imagem ainda não gerada</div>
+                   <button type="button" class="btn btn-cyan btn-sm" onclick="gerarImagemCena(${num})">✨ Gerar no FLUX.2-pro</button>
+                 </div>`
+            }
+          </div>
+          <div class="scene-body">
+            ${chipsHtml}
+            ${refsLineHtml}
+            <div class="scene-lyric">“${escapeHtml(c.trecho_letra)}”</div>
+            <div class="scene-desc">${escapeHtml(c.descricao_cena)}</div>
+            <div class="scene-meta-small">
+              <strong>Câmera:</strong> ${escapeHtml(c.enquadramento_camera)} • <strong>Luz:</strong> ${escapeHtml(c.iluminacao_cores)}
+            </div>
+
+            <div class="scene-actions">
+              ${!temImg
+                ? `<button type="button" class="btn btn-cyan btn-sm" onclick="gerarImagemCena(${num})">🖼️ Gerar Imagem</button>`
+                : `<button type="button" class="btn btn-warning btn-sm" onclick="alternarBoxCorrecao(${num})">🔄 Corrigir & Regerar</button>
+                   <button type="button" class="btn btn-danger btn-sm" onclick="removerImagemCena(${num})">🗑️ Remover Foto</button>`
+              }
+              <button type="button" class="btn btn-secondary btn-sm" onclick="alternarEditorPrompts(${num})">✏️ Prompts</button>
+              <button type="button" class="btn btn-danger btn-sm" title="Excluir esta cena do roteiro" onclick="removerCenaCompleta(${num})">❌ Excluir Cena</button>
+            </div>
+
+            <!-- BOX DE CORREÇÃO RÁPIDA DA CENA -->
+            <div class="correction-box" id="corrBox_${num}">
+              <label for="corrTxt_${num}" style="color:#fde68a;">🛠️ O que ficou estranho ou deseja corrigir nesta cena?</label>
+              <textarea class="compact" id="corrTxt_${num}" placeholder="Ex.: remover pessoa extra no fundo, trocar roupa para jaqueta preta, rosto mais natural sem distorção, tirar texto da placa..."></textarea>
+              <label class="checkbox-label">
+                <input type="checkbox" id="corrGemini_${num}" checked>
+                ✨ Usar Gemini para reescrever o prompt com a correção (mantendo consistência)
+              </label>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="regerarComCorrecao(${num})">🚀 Corrigir & Regerar Cena</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="alternarBoxCorrecao(${num})">Cancelar</button>
+              </div>
+            </div>
+
+            <!-- EDITOR DE PROMPTS (IMAGEM + VÍDEO) -->
+            <div class="prompts-editor" id="promptBox_${num}">
+              <label>🖼️ Prompt de Imagem (FLUX.2-pro — EN):</label>
+              <textarea class="prompt-area" id="editFlux_${num}">${escapeHtml(c.prompt_imagem_flux)}</textarea>
+              <label>🎬 Prompt de Vídeo IA (Veo / Sora / Runway — EN):</label>
+              <textarea class="prompt-area" id="editVideo_${num}">${escapeHtml(c.prompt_video_ia)}</textarea>
+              <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                <button type="button" class="btn btn-success btn-sm" onclick="salvarPromptsCena(${num})">💾 Salvar Prompts</button>
+                <button type="button" class="btn btn-cyan btn-sm" onclick="salvarERegerarCena(${num})">🎨 Salvar & Gerar Imagem</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="copiarCampo('editVideo_${num}', this)">📋 Copiar Prompt Vídeo</button>
+              </div>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function alternarBoxCorrecao(num) {
+      const box = document.getElementById(`corrBox_${num}`);
+      if (box) box.classList.toggle('open');
+    }
+
+    function alternarEditorPrompts(num) {
+      const box = document.getElementById(`promptBox_${num}`);
+      if (box) box.classList.toggle('open');
+    }
+
+    function copiarCampo(elId, btn) {
+      const val = document.getElementById(elId)?.value || '';
+      navigator.clipboard.writeText(val).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = '✔ Copiado!';
+        setTimeout(() => btn.textContent = orig, 1500);
+      });
+    }
+
+    function definirCarregandoCena(num, carregando, msg) {
+      const card = document.getElementById(`sceneCard_${num}`);
+      const media = document.getElementById(`sceneMedia_${num}`);
+      if (!card || !media) return;
+      card.classList.toggle('busy', carregando);
+      const antigo = media.querySelector('.scene-overlay-loader');
+      if (antigo) antigo.remove();
+      if (carregando) {
+        const div = document.createElement('div');
+        div.className = 'scene-overlay-loader';
+        div.innerHTML = `<div class="spinner"></div><div>${escapeHtml(msg || 'Gerando imagem no FLUX.2-pro...')}</div>`;
+        media.appendChild(div);
+      }
+    }
+
+    async function gerarImagemCena(cenaNum, opts = {}) {
+      if (!projetoAtual) return false;
+      const ui = lerChavesUI();
+      definirCarregandoCena(cenaNum, true, opts.correcao ? 'Refinando prompt e regerando no FLUX.2-pro...' : 'Gerando imagem no Microsoft Foundry FLUX.2-pro...');
+
+      try {
+        const resp = await fetch('/api/clipe/gerar-imagem-cena', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            projeto_id: projetoAtual.projeto_id,
+            cena_numero: cenaNum,
+            correcao: opts.correcao || '',
+            usar_gemini_correcao: Boolean(opts.usarGeminiCorrecao),
+            prompt_custom: opts.promptCustom || '',
+            usar_referencia_consistencia: document.getElementById('chkRefConsistencia').checked,
+            formato: projetoAtual.roteiro._metadados?.formato || '16:9',
+            gemini_api_key: ui.gemini_api_key,
+            gemini_model: ui.gemini_model,
+            foundry_endpoint: ui.foundry_endpoint,
+            foundry_api_key: ui.foundry_api_key,
+            foundry_model: ui.foundry_model,
+            foundry_api_version: ui.foundry_api_version,
+          }),
+        });
+        const data = await resp.json();
+        if (!data.sucesso) {
+          definirCarregandoCena(cenaNum, false);
+          mostrarStatus('clipeCenasStatus', 'error', `<strong>Erro na Cena ${cenaNum}:</strong> ${escapeHtml(data.erro)}<br><span class="hint">Confira Endpoint e API Key do Microsoft Foundry em 🔑 Chaves & Tokens.</span>`);
+          return false;
+        }
+        projetoAtual = data;
+        renderizarGradeCenas();
+        mostrarStatus('clipeCenasStatus', 'success', `✔ Imagem da <strong>Cena ${String(cenaNum).padStart(2, '0')}</strong> gerada com sucesso no FLUX.2-pro!`);
+        return true;
+      } catch (e) {
+        definirCarregandoCena(cenaNum, false);
+        mostrarStatus('clipeCenasStatus', 'error', `Erro de conexão na Cena ${cenaNum}: ${escapeHtml(e.message)}`);
+        return false;
+      }
+    }
+
+    async function regerarComCorrecao(cenaNum) {
+      const correcao = document.getElementById(`corrTxt_${cenaNum}`).value.trim();
+      const usarGemini = document.getElementById(`corrGemini_${cenaNum}`).checked;
+      if (!correcao) {
+        mostrarStatus('clipeCenasStatus', 'warning', `Descreva o que deseja corrigir na Cena ${cenaNum} (ou use o editor de Prompts para regerar).`);
+        return;
+      }
+      await gerarImagemCena(cenaNum, { correcao, usarGeminiCorrecao: usarGemini });
+    }
+
+    async function salvarPromptsCena(cenaNum, silencioso = false) {
+      if (!projetoAtual) return;
+      const prompt_imagem_flux = document.getElementById(`editFlux_${cenaNum}`).value.trim();
+      const prompt_video_ia = document.getElementById(`editVideo_${cenaNum}`).value.trim();
+      const resp = await fetch('/api/clipe/atualizar-cena', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projeto_id: projetoAtual.projeto_id,
+          cena_numero: cenaNum,
+          prompt_imagem_flux,
+          prompt_video_ia,
+        }),
+      });
+      const data = await resp.json();
+      if (data.sucesso) {
+        projetoAtual = data;
+        if (!silencioso) mostrarStatus('clipeCenasStatus', 'success', `✔ Prompts da Cena ${String(cenaNum).padStart(2, '0')} salvos!`);
+      } else {
+        mostrarStatus('clipeCenasStatus', 'error', escapeHtml(data.erro));
+      }
+    }
+
+    async function salvarERegerarCena(cenaNum) {
+      const prompt_imagem_flux = document.getElementById(`editFlux_${cenaNum}`).value.trim();
+      await salvarPromptsCena(cenaNum, true);
+      await gerarImagemCena(cenaNum, { promptCustom: prompt_imagem_flux });
+    }
+
+    async function removerImagemCena(cenaNum) {
+      if (!projetoAtual) return;
+      const resp = await fetch('/api/clipe/remover-imagem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projeto_id: projetoAtual.projeto_id, cena_numero: cenaNum }),
+      });
+      const data = await resp.json();
+      if (data.sucesso) {
+        projetoAtual = data;
+        renderizarGradeCenas();
+        mostrarStatus('clipeCenasStatus', 'info', `🗑️ Imagem da Cena ${String(cenaNum).padStart(2, '0')} removida. Você já pode gerar uma nova imagem para ela.`);
+      } else {
+        mostrarStatus('clipeCenasStatus', 'error', escapeHtml(data.erro));
+      }
+    }
+
+    async function removerCenaCompleta(cenaNum) {
+      if (!projetoAtual) return;
+      if (!confirm(`Deseja excluir a Cena ${String(cenaNum).padStart(2, '0')} do roteiro? As cenas restantes serão renumeradas.`)) return;
+      const resp = await fetch('/api/clipe/remover-cena', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projeto_id: projetoAtual.projeto_id, cena_numero: cenaNum }),
+      });
+      const data = await resp.json();
+      if (data.sucesso) {
+        projetoAtual = data;
+        renderizarGradeCenas();
+        mostrarStatus('clipeCenasStatus', 'info', `❌ Cena ${String(cenaNum).padStart(2, '0')} removida do roteiro.`);
+      } else {
+        mostrarStatus('clipeCenasStatus', 'error', escapeHtml(data.erro));
+      }
+    }
+
+    async function gerarTodasImagensPendentes() {
+      if (!projetoAtual) return;
+      const pendentes = (projetoAtual.roteiro.cenas || []).filter(c => !c.imagem_url);
+      if (!pendentes.length) {
+        mostrarStatus('clipeCenasStatus', 'success', '✔ Todas as cenas já possuem imagem gerada!');
+        return;
+      }
+
+      cancelarLoteFlag = false;
+      const btnTodas = document.getElementById('btnGerarTodas');
+      const btnParar = document.getElementById('btnPararLote');
+      btnTodas.disabled = true;
+      btnParar.style.display = 'inline-flex';
+
+      let okCount = 0;
+      for (let i = 0; i < pendentes.length; i++) {
+        if (cancelarLoteFlag) {
+          mostrarStatus('clipeCenasStatus', 'warning', `⏹️ Geração em lote interrompida após ${okCount} imagem(ns).`);
+          break;
+        }
+        const cenaNum = Number(pendentes[i].numero);
+        mostrarStatus('clipeCenasStatus', 'info', `🎨 Gerando lote: Cena ${String(cenaNum).padStart(2, '0')} (${i + 1}/${pendentes.length}) no Microsoft Foundry FLUX.2-pro...`);
+        const ok = await gerarImagemCena(cenaNum);
+        if (ok) okCount++;
+        else {
+          // Se falhou por credencial inválida, interrompe o lote para o usuário corrigir
+          break;
+        }
+      }
+
+      btnTodas.disabled = false;
+      btnParar.style.display = 'none';
+      if (!cancelarLoteFlag && okCount === pendentes.length) {
+        mostrarStatus('clipeCenasStatus', 'success', `🎉 Todas as ${okCount} imagens pendentes foram geradas! Revise as cenas ou clique em <strong>Gerar Vídeo do Clipe Final</strong> no Passo 3.`);
+        atualizarStatusClipe();
+      }
+    }
+
+    function pararGeracaoLote() {
+      cancelarLoteFlag = true;
+    }
+
+    // =========================================================================
+    // PASSO 3: PRÉ-VISUALIZAÇÃO SINCRONIZADA & RENDERIZAÇÃO DO CLIPE FINAL
+    // =========================================================================
+    function tempoParaSegundos(str) {
+      if (!str) return 0;
+      const p = String(str).split(':').map(n => parseFloat(n.trim().replace(',', '.')) || 0);
+      if (p.length === 2) return p[0] * 60 + p[1];
+      if (p.length === 3) return p[0] * 3600 + p[1] * 60 + p[2];
+      return p[0] || 0;
+    }
+
+    function obterDimensoesCanvas(formato) {
+      if (formato === '9:16') return { w: 720, h: 1280 };
+      if (formato === '1:1') return { w: 1024, h: 1024 };
+      return { w: 1280, h: 720 };
+    }
+
+    function construirTimelineCenas(cenasProntas, duracaoTotal) {
+      const n = cenasProntas.length;
+      const items = [];
+      for (let i = 0; i < n; i++) {
+        const c = cenasProntas[i];
+        let ini = tempoParaSegundos(c.tempo_inicio);
+        let fim = tempoParaSegundos(c.tempo_fim);
+        if (fim <= ini + 0.5) {
+          ini = (duracaoTotal / n) * i;
+          fim = (duracaoTotal / n) * (i + 1);
+        }
+        items.push({ cena: c, start: ini, end: fim, idx: i });
+      }
+      // Normaliza para cobrir de 0 até duracaoTotal sem buracos
+      if (items.length > 0) {
+        items[0].start = 0;
+        for (let i = 0; i < items.length - 1; i++) {
+          if (items[i].end < items[i + 1].start || items[i].end > items[i + 1].start + 1) {
+            items[i].end = items[i + 1].start;
+          }
+        }
+        items[items.length - 1].end = Math.max(duracaoTotal, items[items.length - 1].start + 2);
+        // Se os timestamps do Gemini forem muito maiores ou menores que o áudio real, escala proporcionalmente
+        const maxFim = items[items.length - 1].end;
+        if (duracaoTotal > 5 && (Math.abs(maxFim - duracaoTotal) > 8 || items[items.length - 1].start >= duracaoTotal - 1)) {
+          const fator = duracaoTotal / Math.max(maxFim, 1);
+          items.forEach(it => {
+            it.start *= fator;
+            it.end *= fator;
+          });
+          items[items.length - 1].end = duracaoTotal;
+        }
+      }
+      return items;
+    }
+
+    async function carregarImagensTimeline(cenasProntas) {
+      const mapa = new Map();
+      await Promise.all(cenasProntas.map(c => new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => { mapa.set(c.numero, img); resolve(); };
+        img.onerror = () => reject(new Error(`Falha ao carregar imagem da cena ${c.numero}`));
+        img.src = c.imagem_url;
+      })));
+      return mapa;
+    }
+
+    function desenharImagemCoverKenBurns(ctx, img, w, h, progress, idx, kenBurns, alpha = 1) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const zoom = kenBurns
+        ? (idx % 2 === 0 ? 1.0 + 0.09 * progress : 1.09 - 0.09 * progress)
+        : 1.0;
+      const panX = kenBurns ? (idx % 2 === 0 ? -0.025 * progress : 0.025 * (1 - progress)) : 0;
+
+      const imgRatio = img.width / img.height;
+      const canvasRatio = w / h;
+      let drawW, drawH;
+      if (imgRatio > canvasRatio) {
+        drawH = h * zoom;
+        drawW = drawH * imgRatio;
+      } else {
+        drawW = w * zoom;
+        drawH = drawW / imgRatio;
+      }
+      const dx = (w - drawW) / 2 + panX * w;
+      const dy = (h - drawH) / 2;
+      ctx.drawImage(img, dx, dy, drawW, drawH);
+      ctx.restore();
+    }
+
+    function desenharLegendaCanvas(ctx, texto, w, h) {
+      const limpo = (texto || '').trim();
+      if (!limpo || limpo.toLowerCase() === '[instrumental]') return;
+      ctx.save();
+      const fontSize = Math.round(Math.max(20, Math.min(34, w * 0.026)));
+      ctx.font = `600 ${fontSize}px "Segoe UI", system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      // Quebra em até 2 linhas se necessário
+      const maxWidth = w * 0.84;
+      const palavras = limpo.split(/\s+/);
+      const linhas = [];
+      let atual = '';
+      for (const p of palavras) {
+        const teste = atual ? `${atual} ${p}` : p;
+        if (ctx.measureText(teste).width > maxWidth && atual) {
+          linhas.push(atual);
+          atual = p;
+        } else {
+          atual = teste;
+        }
+      }
+      if (atual) linhas.push(atual);
+      const linhasFinais = linhas.slice(0, 2);
+
+      const lineH = fontSize * 1.35;
+      const boxH = linhasFinais.length * lineH + 22;
+      const boxW = Math.min(w * 0.9, Math.max(...linhasFinais.map(l => ctx.measureText(l).width)) + 44);
+      const boxX = (w - boxW) / 2;
+      const boxY = h - boxH - Math.round(h * 0.055);
+
+      ctx.fillStyle = 'rgba(8, 12, 22, 0.72)';
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, 12);
+      ctx.fill();
+
+      ctx.fillStyle = '#f8fafc';
+      linhasFinais.forEach((l, i) => {
+        ctx.fillText(l, w / 2, boxY + 11 + lineH * (i + 0.5));
+       });
+      ctx.restore();
+    }
+
+    function desenharFrameTimeline(ctx, timeline, imgsMap, t, w, h, opts) {
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, w, h);
+
+      let ativoIdx = timeline.findIndex(it => t >= it.start && t < it.end);
+      if (ativoIdx === -1) ativoIdx = timeline.length - 1;
+      const item = timeline[ativoIdx];
+      const dur = Math.max(0.1, item.end - item.start);
+      const prog = Math.max(0, Math.min(1, (t - item.start) / dur));
+
+      const img = imgsMap.get(item.cena.numero);
+      if (img) {
+        desenharImagemCoverKenBurns(ctx, img, w, h, prog, ativoIdx, opts.kenBurns, 1);
+      }
+
+      // Crossfade suave nos últimos 0.8s da cena
+      const fadeDur = 0.8;
+      if (opts.crossfade && ativoIdx < timeline.length - 1) {
+        const restante = item.end - t;
+        if (restante < fadeDur && restante >= 0) {
+          const prox = timeline[ativoIdx + 1];
+          const proxImg = imgsMap.get(prox.cena.numero);
+          if (proxImg) {
+            const alpha = 1 - (restante / fadeDur);
+            desenharImagemCoverKenBurns(ctx, proxImg, w, h, 0, ativoIdx + 1, opts.kenBurns, alpha);
+          }
+        }
+      }
+
+      if (opts.legendas) {
+        desenharLegendaCanvas(ctx, item.cena.trecho_letra, w, h);
+      }
+      return item;
+    }
+
+    function pararPreviewSincronizado() {
+      previewAtivo = false;
+      if (previewAnimId) cancelAnimationFrame(previewAnimId);
+      previewAnimId = null;
+      const audioEl = document.getElementById('previewAudioEl');
+      if (audioEl) audioEl.pause();
+      const btn = document.getElementById('btnPreviewClipe');
+      if (btn) btn.textContent = '▶️ Pré-visualizar Clipe Sincronizado';
+    }
+
+    async function alternarPreviewSincronizado() {
+      if (previewAtivo) {
+        pararPreviewSincronizado();
+        return;
+      }
+      if (!projetoAtual) return;
+      const cenasProntas = (projetoAtual.roteiro.cenas || []).filter(c => Boolean(c.imagem_url));
+      if (!cenasProntas.length) {
+        mostrarStatus('clipeVideoStatus', 'warning', 'Gere pelo menos 1 imagem de cena no Passo 2 para pré-visualizar.');
+        return;
+      }
+      if (!projetoAtual.audio_url) {
+        mostrarStatus('clipeVideoStatus', 'error', 'Arquivo de áudio original não encontrado para este projeto.');
+        return;
+      }
+
+      const formato = projetoAtual.roteiro._metadados?.formato || '16:9';
+      const { w, h } = obterDimensoesCanvas(formato);
+      const canvas = document.getElementById('clipCanvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      document.getElementById('stageCanvasWrap').style.display = 'flex';
+      document.getElementById('renderProgressWrap').style.display = 'none';
+      const audioEl = document.getElementById('previewAudioEl');
+      audioEl.style.display = 'block';
+      audioEl.src = projetoAtual.audio_url;
+
+      const imgsMap = await carregarImagensTimeline(cenasProntas);
+      await new Promise(res => {
+        if (audioEl.readyState >= 1 && audioEl.duration) return res();
+        audioEl.onloadedmetadata = () => res();
+      });
+
+      const timeline = construirTimelineCenas(cenasProntas, audioEl.duration || 180);
+      previewAtivo = true;
+      document.getElementById('btnPreviewClipe').textContent = '⏸️ Pausar Pré-visualização';
+      audioEl.currentTime = 0;
+      audioEl.play();
+
+      const loop = () => {
+        if (!previewAtivo) return;
+        const opts = {
+          kenBurns: document.getElementById('chkKenBurns').checked,
+          crossfade: document.getElementById('chkCrossfade').checked,
+          legendas: document.getElementById('chkLegendas').checked,
+        };
+        const item = desenharFrameTimeline(ctx, timeline, imgsMap, audioEl.currentTime, w, h, opts);
+        document.getElementById('stageInfoText').textContent =
+          `▶️ Prévia ao vivo • Cena ${String(item.cena.numero).padStart(2, '0')} (${item.cena.secao_musica}) • ${audioEl.currentTime.toFixed(1)}s / ${(audioEl.duration || 0).toFixed(1)}s`;
+        if (audioEl.ended) {
+          pararPreviewSincronizado();
+          return;
+        }
+        previewAnimId = requestAnimationFrame(loop);
+      };
+      loop();
+    }
+
+    async function gerarClipeFinal() {
+      if (!projetoAtual) return;
+      const cenasProntas = (projetoAtual.roteiro.cenas || []).filter(c => Boolean(c.imagem_url));
+      if (!cenasProntas.length) {
+        mostrarStatus('clipeVideoStatus', 'warning', 'Gere as imagens das cenas no Passo 2 antes de gerar o clipe final.');
+        return;
+      }
+
+      // Se FFmpeg estiver disponível E legendas/crossfade não forem exigidos no navegador, usa FFmpeg rápido;
+      // caso contrário renderiza diretamente no navegador com Canvas + WebAudio (funciona em 100% das máquinas!).
+      if (clipeStatusCache.ffmpeg_disponivel && !document.getElementById('chkLegendas').checked) {
+        await gerarClipeFfmpeg();
+      } else {
+        await gerarClipeNavegador();
+      }
+    }
+
+    async function gerarClipeFfmpeg() {
+      if (!projetoAtual) return;
+      pararPreviewSincronizado();
+      const btn = document.getElementById('btnGerarFfmpeg');
+      const btnMain = document.getElementById('btnGerarClipeFinal');
+      btn.disabled = true;
+      btnMain.disabled = true;
+      mostrarStatus('clipeVideoStatus', 'info', '⚡ Montando videoclipe MP4 (H.264 + AAC) no servidor com FFmpeg... Aguarde alguns segundos.');
+
+      try {
+        const resp = await fetch('/api/clipe/montar-video', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            projeto_id: projetoAtual.projeto_id,
+            formato: projetoAtual.roteiro._metadados?.formato || '16:9',
+            ken_burns: document.getElementById('chkKenBurns').checked,
+          }),
+        });
+        const data = await resp.json();
+        if (!data.sucesso) {
+          mostrarStatus('clipeVideoStatus', 'error', escapeHtml(data.erro));
+          return;
+        }
+        projetoAtual = data;
+        mostrarStatus('clipeVideoStatus', 'success', '🎉 Clipe MP4 gerado e salvo no servidor com sucesso!');
+        exibirVideoFinal(data.video_url);
+        atualizarStatusClipe();
+      } catch (e) {
+        mostrarStatus('clipeVideoStatus', 'error', 'Erro ao montar MP4: ' + escapeHtml(e.message));
+      } finally {
+        btn.disabled = false;
+        btnMain.disabled = false;
+      }
+    }
+
+    function cancelarRenderNavegador() {
+      if (renderAbortController) renderAbortController.abort();
+    }
+
+    async function gerarClipeNavegador() {
+      if (!projetoAtual || renderAtivo) return;
+      pararPreviewSincronizado();
+
+      const cenasProntas = (projetoAtual.roteiro.cenas || []).filter(c => Boolean(c.imagem_url));
+      if (!cenasProntas.length) {
+        mostrarStatus('clipeVideoStatus', 'warning', 'Gere as imagens das cenas antes de gravar o clipe.');
+        return;
+      }
+      if (!window.MediaRecorder) {
+        mostrarStatus('clipeVideoStatus', 'error', 'Seu navegador não suporta MediaRecorder. Instale o FFmpeg para renderizar pelo servidor.');
+        return;
+      }
+
+      renderAtivo = true;
+      renderAbortController = new AbortController();
+      const signal = renderAbortController.signal;
+
+      const btnMain = document.getElementById('btnGerarClipeFinal');
+      const btnCancel = document.getElementById('btnCancelarRender');
+      btnMain.disabled = true;
+      btnCancel.style.display = 'inline-flex';
+
+      const formato = projetoAtual.roteiro._metadados?.formato || '16:9';
+      const { w, h } = obterDimensoesCanvas(formato);
+      const canvas = document.getElementById('clipCanvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      document.getElementById('stageCanvasWrap').style.display = 'flex';
+      document.getElementById('previewAudioEl').style.display = 'none';
+      document.getElementById('renderProgressWrap').style.display = 'block';
+      document.getElementById('renderProgressFill').style.width = '0%';
+
+      mostrarStatus('clipeVideoStatus', 'info', '🎬 Preparando imagens e decodificando faixa musical para gravar o clipe em HD...');
+
+      let audioCtx = null;
+      let recorder = null;
+      let sourceNode = null;
+
+      try {
+        const imgsMap = await carregarImagensTimeline(cenasProntas);
+        const audioResp = await fetch(projetoAtual.audio_url);
+        const arrayBuf = await audioResp.arrayBuffer();
+
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const audioBuffer = await audioCtx.decodeAudioData(arrayBuf);
+        const duracaoTotal = audioBuffer.duration;
+        const timeline = construirTimelineCenas(cenasProntas, duracaoTotal);
+
+        const dest = audioCtx.createMediaStreamDestination();
+        sourceNode = audioCtx.createBufferSource();
+        sourceNode.buffer = audioBuffer;
+        sourceNode.connect(dest);
+        // Também envia com volume baixo para os alto-falantes se desejar acompanhar
+        const gainMonitor = audioCtx.createGain();
+        gainMonitor.gain.value = 0.25;
+        sourceNode.connect(gainMonitor);
+        gainMonitor.connect(audioCtx.destination);
+
+        const canvasStream = canvas.captureStream(30);
+        const combinedStream = new MediaStream([
+          ...canvasStream.getVideoTracks(),
+          ...dest.stream.getAudioTracks(),
+        ]);
+
+        const mimeCandidatos = [
+          'video/mp4;codecs=avc1,mp4a.40.2',
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm',
+        ];
+        const mimeType = mimeCandidatos.find(m => MediaRecorder.isTypeSupported(m)) || '';
+        const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+
+        const chunks = [];
+        recorder = new MediaRecorder(combinedStream, mimeType ? { mimeType, videoBitsPerSecond: 4500000 } : undefined);
+        recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+
+        const gravacaoConcluida = new Promise((resolve, reject) => {
+          recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType || 'video/webm' }));
+          recorder.onerror = (err) => reject(err);
+        });
+
+        const opts = {
+          kenBurns: document.getElementById('chkKenBurns').checked,
+          crossfade: document.getElementById('chkCrossfade').checked,
+          legendas: document.getElementById('chkLegendas').checked,
+        };
+
+        mostrarStatus('clipeVideoStatus', 'info', `🎥 Gravando clipe em tempo real (${Math.round(duracaoTotal)}s) com áudio, transições e efeitos... Mantenha esta aba aberta.`);
+
+        const startCtxTime = audioCtx.currentTime + 0.05;
+        recorder.start(500);
+        sourceNode.start(startCtxTime);
+
+        await new Promise((resolve, reject) => {
+          signal.addEventListener('abort', () => reject(new Error('Gravação cancelada pelo usuário.')));
+
+          const renderFrame = () => {
+            if (signal.aborted) return;
+            const elapsed = Math.max(0, audioCtx.currentTime - startCtxTime);
+            const item = desenharFrameTimeline(ctx, timeline, imgsMap, elapsed, w, h, opts);
+            const pct = Math.min(100, Math.round((elapsed / duracaoTotal) * 100));
+            document.getElementById('renderProgressFill').style.width = `${pct}%`;
+            document.getElementById('stageInfoText').textContent =
+              `🎥 Renderizando clipe: ${pct}% (${elapsed.toFixed(1)}s / ${duracaoTotal.toFixed(1)}s) — Cena ${String(item.cena.numero).padStart(2, '0')} (${item.cena.secao_musica})`;
+
+            if (elapsed >= duracaoTotal) {
+              resolve();
+              return;
+            }
+            requestAnimationFrame(renderFrame);
+          };
+          requestAnimationFrame(renderFrame);
+        });
+
+        if (recorder.state !== 'inactive') recorder.stop();
+        try { sourceNode.stop(); } catch (e) {}
+        const blob = await gravacaoConcluida;
+
+        const blobUrl = URL.createObjectURL(blob);
+        exibirVideoFinal(blobUrl, `clipe_${projetoAtual.projeto_id}.${ext}`);
+        mostrarStatus('clipeVideoStatus', 'info', '💾 Vídeo finalizado! Salvando arquivo na pasta do projeto...');
+
+        // Salva também no backend em outputs/clipes/<projeto>/clipe_final.<ext>
+        const b64 = await new Promise((res) => {
+          const fr = new FileReader();
+          fr.onloadend = () => res(fr.result);
+          fr.readAsDataURL(blob);
+        });
+        const saveResp = await fetch('/api/clipe/salvar-video', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ projeto_id: projetoAtual.projeto_id, ext, video_b64: b64 }),
+        });
+        const saveData = await saveResp.json();
+        if (saveData.sucesso && saveData.video_url) {
+          projetoAtual = saveData;
+          exibirVideoFinal(saveData.video_url, `clipe_${projetoAtual.projeto_id}.${ext}`);
+          mostrarStatus('clipeVideoStatus', 'success', `🎉 Clipe final salvo em <code>outputs/clipes/${escapeHtml(projetoAtual.projeto_id)}/clipe_final.${ext}</code>!`);
+          atualizarStatusClipe();
+        } else {
+          mostrarStatus('clipeVideoStatus', 'success', '🎉 Clipe pronto para assistir e baixar acima!');
+        }
+      } catch (e) {
+        if (recorder && recorder.state !== 'inactive') { try { recorder.stop(); } catch (_) {} }
+        if (sourceNode) { try { sourceNode.stop(); } catch (_) {} }
+        mostrarStatus('clipeVideoStatus', 'warning', escapeHtml(e.message || String(e)));
+      } finally {
+        if (audioCtx) { try { await audioCtx.close(); } catch (_) {} }
+        renderAtivo = false;
+        btnMain.disabled = false;
+        btnCancel.style.display = 'none';
+      }
+    }
+
+    function exibirVideoFinal(url, downloadName) {
+      const area = document.getElementById('videoFinalArea');
+      const player = document.getElementById('videoFinalPlayer');
+      const dl = document.getElementById('btnDownloadVideoFinal');
+      area.style.display = 'block';
+      player.src = url;
+      dl.href = url;
+      if (downloadName) dl.download = downloadName;
+      else dl.download = url.includes('.mp4') ? 'clipe_final.mp4' : 'clipe_final.webm';
+    }
+
+    // =========================================================================
+    // INICIALIZAÇÃO
+    // =========================================================================
+    carregarChavesLocal();
+    carregarStatusEnv();
     carregarBiblioteca();
+    atualizarStatusClipe();
   </script>
 </body>
+
 </html>
