@@ -116,7 +116,7 @@ Abra no seu navegador: **`http://localhost:8080`**
 
 ### 3. Diretor de Clipe Musical com IA (`gerador_clipe.py`)
 * Coloque sua música em `musicas_clipe/` (ou escolha uma música já gerada em `outputs/`).
-* O script envia o áudio para a **API do Google Gemini** (`gemini-3.8-flash`), que ouve a música inteira, compreende letra, ritmo, emoção e narrativa, cria o **roteiro cena a cena** e monta **prompts otimizados para imagem e vídeo IA**.
+* O script envia o áudio para a **API do Google Gemini** (`gemini-4-neon`), que ouve a música inteira, compreende letra, ritmo, emoção e narrativa, cria o **roteiro cena a cena** e monta **prompts otimizados para imagem e vídeo IA**.
 * Em seguida, conecta no **Microsoft Foundry** usando o modelo **`FLUX.2-pro`** para gerar as imagens (keyframes) de cada cena e exporta o pacote completo em `outputs/clipes/`:
   * `roteiro_clipe.md` (roteiro completo com timeline)
   * `storyboard.html` (visualizador interativo dark mode com player da música e botões para copiar prompts)

@@ -192,12 +192,80 @@ function mostrarStatus(elId, tipo, htmlMsg) {
 function atualizarDicaMotor() {
   const motor = document.getElementById('motor').value;
   const hint = document.getElementById('motorHint');
-  if (motor === 'aimusicapi') {
-    hint.innerText = '✅ Usa o token acima, ou a Suno/AIMusicAPI Key em 🔑 Chaves & Tokens, ou o .env.';
-  } else if (motor.startsWith('google_lyria')) {
-    hint.innerText = '🌟 Usa o token acima, ou a Gemini API Key em 🔑 Chaves & Tokens, ou o .env.';
+  if (motor === 'google_lyria_pro') {
+    hint.innerText = '🌟 Lyria 3 Pro (até 3 min nos planos pagos) em conjunto com o Gemini 4 Neon — usa sua GEMINI_API_KEY (🔑 Chaves & Tokens ou .env) e aceita texto + foto/vídeo.';
+  } else if (motor === 'google_lyria_35') {
+    hint.innerText = '🌟 Lyria 3.5 (produção completa de estúdio) — usa sua GEMINI_API_KEY e aceita entrada multimodal (texto + foto/vídeo).';
+  } else if (motor === 'google_lyria_clip') {
+    hint.innerText = '⚡ Lyria 3 Clip (prévia rápida de 30 segundos — ideal para plano gratuito e testes rápidos) — usa sua GEMINI_API_KEY.';
+  } else if (motor === 'aimusicapi') {
+    hint.innerText = '✅ Suno AI (AIMusicAPI.ai) — usa o token acima, ou a Suno/AIMusicAPI Key em 🔑 Chaves & Tokens, ou o .env.';
   } else {
     hint.innerText = '🔑 Usa o token acima ou o Fal.ai Token salvo em 🔑 Chaves & Tokens.';
+  }
+}
+
+function limparMidiaMultimodal() {
+  const inp = document.getElementById('midiaMultimodalInput');
+  if (inp) inp.value = '';
+  const box = document.getElementById('compositorStatusBox');
+  if (box) box.style.display = 'none';
+}
+
+async function lerMidiaMultimodalSelecionada() {
+  const inp = document.getElementById('midiaMultimodalInput');
+  const file = inp && inp.files && inp.files[0];
+  if (!file) return { midia_b64: '', midia_mime: '' };
+  const dataUrl = await lerArquivoComoDataURL(file);
+  return { midia_b64: dataUrl, midia_mime: file.type || 'image/jpeg' };
+}
+
+async function comporLetraComGemini4() {
+  const tema = document.getElementById('temaCompositor').value.trim();
+  const estilo = document.getElementById('tags').value.trim();
+  const midia = await lerMidiaMultimodalSelecionada();
+  if (!tema && !midia.midia_b64) {
+    mostrarStatus('compositorStatusBox', 'warning', 'Descreva a ideia da música acima ou anexe uma foto/vídeo de inspiração.');
+    return;
+  }
+
+  const ui = lerChavesUI();
+  const btn = document.getElementById('btnComporLetra');
+  btn.disabled = true;
+  btn.textContent = '⏳ Gemini 4 Neon compondo letra e arranjo...';
+  mostrarStatus('compositorStatusBox', 'info', '🧠 Gemini 4 Neon criando título, arranjo detalhado (BPM/instrumentos) e letra estruturada para o Lyria 3 Pro...');
+
+  try {
+    const resp = await fetch('/api/compor-letra', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        tema,
+        estilo,
+        gemini_api_key: ui.gemini_api_key,
+        gemini_model: ui.gemini_model || 'gemini-4-neon',
+        midia_b64: midia.midia_b64,
+        midia_mime: midia.midia_mime,
+      }),
+    });
+    const data = await resp.json();
+    if (!data.sucesso) {
+      mostrarStatus('compositorStatusBox', 'error', escapeHtml(data.erro || 'Erro ao compor letra.'));
+      return;
+    }
+    if (data.titulo) document.getElementById('titulo').value = data.titulo;
+    if (data.tags) document.getElementById('tags').value = data.tags;
+    if (data.letra) document.getElementById('letra').value = data.letra;
+    mostrarStatus(
+      'compositorStatusBox',
+      'success',
+      `✔ Composto com <strong>${escapeHtml(data.modelo_usado || 'gemini-4-neon')}</strong>! ${escapeHtml(data.arranjo_notas || 'Título, tags e letra preenchidos abaixo — agora basta clicar em ✨ Gerar Música Completa com Lyria 3 Pro.')}`
+    );
+  } catch (e) {
+    mostrarStatus('compositorStatusBox', 'error', 'Erro de conexão: ' + escapeHtml(e.message));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🧠 Compor Letra & Arranjo (Gemini 4 Neon)';
   }
 }
 
@@ -318,10 +386,19 @@ async function dispararGeracao() {
   mostrarStatus('statusBox', 'info', 'Conectando ao motor selecionado...');
 
   try {
+    const midia = motor.startsWith('google_lyria') ? await lerMidiaMultimodalSelecionada() : { midia_b64: '', midia_mime: '' };
     const resp = await fetch('/api/gerar', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ titulo, tags, letra, motor, token }),
+      body: JSON.stringify({
+        titulo,
+        tags,
+        letra,
+        motor,
+        token,
+        midia_b64: midia.midia_b64,
+        midia_mime: midia.midia_mime,
+      }),
     });
     const data = await resp.json();
 
@@ -1795,6 +1872,7 @@ function exibirVideoFinal(url, downloadName) {
 // =========================================================================
 document.addEventListener('DOMContentLoaded', () => {
   inicializarPresets();
+  atualizarDicaMotor();
   carregarChavesLocal();
   carregarStatusEnv();
   carregarBiblioteca();

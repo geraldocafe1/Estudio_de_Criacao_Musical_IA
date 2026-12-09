@@ -1116,10 +1116,11 @@
             </div>
           </div>
           <div class="form-group" style="margin:0;">
-            <label for="cfgGeminiModel">Modelo Gemini para Análise & Roteiro</label>
+            <label for="cfgGeminiModel">Modelo Gemini (Compositor & Diretor de Clipe)</label>
             <select id="cfgGeminiModel" onchange="persistirChavesLocal()">
-              <option value="gemini-3.8-flash">gemini-3.8-flash (Recomendado / Mais Recente)</option>
-              <option value="gemini-3.5-flash">gemini-3.5-flash (Rápido e Equilibrado)</option>
+              <option value="gemini-4-neon">gemini-4-neon (Recomendado — Gemini 4 Neon)</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash (Rápido / Alta Qualidade)</option>
+              <option value="gemini-3.5-flash">gemini-3.5-flash (Equilibrado)</option>
               <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Ultra Rápido / Econômico)</option>
               <option value="gemini-flash-latest">gemini-flash-latest (Sempre o Flash mais recente)</option>
             </select>
@@ -1163,26 +1164,50 @@
       <div class="grid-layout">
         <div class="col-stack">
           <div class="card">
-            <div class="card-title">🤖 1. Motor de IA Musical</div>
+            <div class="card-title">🤖 1. Motor de Áudio (Lyria 3 Pro) & Compositor (Gemini 4 Neon)</div>
             <div class="form-group">
-              <label for="motor">Escolha a API / Motor de Música:</label>
+              <label for="motor">Escolha o Motor de Geração de Áudio:</label>
               <select id="motor" onchange="atualizarDicaMotor()">
+                <option value="google_lyria_pro" selected>Google Lyria 3 Pro (Produção Completa até 3 min — Recomendado)</option>
+                <option value="google_lyria_35">Google Lyria 3.5 (Estúdio Mais Recente — Gemini API)</option>
+                <option value="google_lyria_clip">Google Lyria 3 Clip (Prévia Rápida 30s / Plano Gratuito — Gemini API)</option>
                 <option value="aimusicapi">Suno AI (via AIMusicAPI.ai)</option>
-                <option value="google_lyria_pro">Google Lyria 3.5 / 3 Pro (Música Completa - Gemini API)</option>
-                <option value="google_lyria_clip">Google Lyria 3 Clip (Prévia Rápida 30s - Gemini API)</option>
                 <option value="fal_minimax">MiniMax Music v2.6 (via Fal.ai)</option>
                 <option value="fal_acestep">ACE-Step Open-Source (via Fal.ai)</option>
               </select>
             </div>
-            <div class="form-group" style="margin-bottom: 0.25rem;">
+            <div class="form-group" style="margin-bottom: 0.9rem;">
               <label for="token">Token rápido (opcional — sobrepõe o painel de Chaves & Tokens):</label>
               <div class="token-wrapper">
                 <input type="password" id="token"
-                  placeholder="Deixe vazio para usar a chave configurada em 🔑 Chaves & Tokens ou no .env">
+                  placeholder="Deixe vazio para usar sua GEMINI_API_KEY configurada em 🔑 Chaves & Tokens ou no .env">
                 <button type="button" class="btn-eye" onclick="toggleEye('token')">👁️</button>
               </div>
-              <span class="hint" id="motorHint">✅ Se deixar vazio, o sistema usará automaticamente a chave configurada
-                no painel 🔑 Chaves & Tokens ou no seu arquivo .env.</span>
+              <span class="hint" id="motorHint">🌟 Lyria 3 Pro trabalha em conjunto com o Gemini 4 Neon usando sua GEMINI_API_KEY (salva em 🔑 Chaves & Tokens ou no .env).</span>
+            </div>
+
+            <div class="cast-add-box" style="margin-top:0;">
+              <strong style="display:block; margin-bottom:0.5rem; font-size:0.9rem; color:#a5f3fc;">✨ Compositor Inteligente (Gemini 4 Neon) + Inspiração Multimodal (Lyria 3)</strong>
+              <div class="form-group" style="margin-bottom:0.65rem;">
+                <label for="temaCompositor">Descreva a música que você quer criar (tema, emoção, gênero, BPM, instrumentos):</label>
+                <input type="text" id="temaCompositor"
+                  placeholder="Ex.: Pop rock emocionante sobre reencontro na estrada ao pôr do sol, 124 BPM, guitarra marcante e refrão explosivo">
+              </div>
+              <div class="form-row" style="align-items:end;">
+                <div class="form-group" style="margin:0;">
+                  <label for="midiaMultimodalInput">🖼️ Foto ou vídeo curto de inspiração (opcional — multimodal para Gemini 4 Neon e Lyria 3):</label>
+                  <input type="file" id="midiaMultimodalInput" accept="image/*,video/*" style="padding:0.42rem;">
+                </div>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-cyan btn-sm" id="btnComporLetra" onclick="comporLetraComGemini4()">
+                    🧠 Compor Letra & Arranjo (Gemini 4 Neon)
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="limparMidiaMultimodal()">
+                    🗑️ Limpar Mídia
+                  </button>
+                </div>
+              </div>
+              <div id="compositorStatusBox" class="status-box" style="margin-top:0.65rem;"></div>
             </div>
           </div>
 
@@ -1657,7 +1682,7 @@ Mas eu te amo.
     <img id="lightboxImg" src="" alt="Ampliação da cena">
   </div>
 
-  <script src="/web/app.js?v=3"></script>
+  <script src="/web/app.js?v=4"></script>
 </body>
 
 </html>

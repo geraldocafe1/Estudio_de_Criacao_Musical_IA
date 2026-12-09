@@ -52,11 +52,17 @@ OUTPUT_DIR.mkdir(exist_ok=True)
 MUSICAS_CLIPE_DIR.mkdir(exist_ok=True)
 CLIPES_DIR.mkdir(parents=True, exist_ok=True)
 PROJETO_JSON_LOCK = threading.Lock()
+_ENV_ULTIMO_MTIME = 0.0
 
 
-def carregar_env():
+def carregar_env(sobrescrever: bool = False):
+    global _ENV_ULTIMO_MTIME
     env_path = BASE_DIR / ".env"
     if env_path.exists():
+        try:
+            _ENV_ULTIMO_MTIME = env_path.stat().st_mtime
+        except OSError:
+            pass
         with open(env_path, "r", encoding="utf-8") as f:
             for linha in f:
                 linha = linha.strip()
@@ -64,8 +70,21 @@ def carregar_env():
                     chave, valor = linha.split("=", 1)
                     chave = chave.strip()
                     valor = valor.strip().strip('"').strip("'")
-                    if chave and chave not in os.environ:
+                    if chave and (sobrescrever or chave not in os.environ):
                         os.environ[chave] = valor
+
+
+def recarregar_env_se_alterado():
+    """Recarrega o arquivo .env automaticamente se ele foi editado em disco."""
+    env_path = BASE_DIR / ".env"
+    if not env_path.exists():
+        return
+    try:
+        mtime = env_path.stat().st_mtime
+        if mtime != _ENV_ULTIMO_MTIME:
+            carregar_env(sobrescrever=True)
+    except OSError:
+        pass
 
 
 def salvar_env_chaves(atualizacoes: dict):
@@ -418,6 +437,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
         self.wfile.write(payload)
 
     def do_GET(self):
+        recarregar_env_se_alterado()
         parsed = urlparse(self.path)
         rota = parsed.path
         query = parse_qs(parsed.query)
@@ -462,7 +482,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     ),
                 },
                 "defaults": {
-                    "gemini_model": os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
+                    "gemini_model": os.getenv("GEMINI_MODEL", "gemini-4-neon"),
                     "foundry_endpoint": os.getenv("AZURE_FOUNDRY_ENDPOINT", "") or os.getenv("AZURE_FOUNDRY_FLUX_ENDPOINT", ""),
                     "foundry_model": os.getenv("AZURE_FOUNDRY_FLUX_MODEL", "FLUX.2-pro"),
                     "foundry_api_version": os.getenv("AZURE_FOUNDRY_API_VERSION", "preview"),
@@ -595,6 +615,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        recarregar_env_se_alterado()
         rota = urlparse(self.path).path
 
         try:
@@ -699,7 +720,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
         if rota == "/api/clipe/gerar-roteiro":
             try:
                 gemini_key = (dados.get("gemini_api_key") or "").strip() or os.getenv("GEMINI_API_KEY", "").strip()
-                gemini_model = (dados.get("gemini_model") or "").strip() or os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+                gemini_model = (dados.get("gemini_model") or "").strip() or os.getenv("GEMINI_MODEL", "gemini-4-neon").strip()
                 musica_ref = (dados.get("musica") or "").strip()
                 estilo = (dados.get("estilo") or "Automático (escolher estética ideal para a música)").strip()
                 formato = (dados.get("formato") or "16:9").strip()
@@ -940,7 +961,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
 
                 if correcao:
                     gemini_key = (dados.get("gemini_api_key") or "").strip() or os.getenv("GEMINI_API_KEY", "").strip()
-                    gemini_model = (dados.get("gemini_model") or "").strip() or os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+                    gemini_model = (dados.get("gemini_model") or "").strip() or os.getenv("GEMINI_MODEL", "gemini-4-neon").strip()
                     if usar_gemini_correcao and _chave_valida(gemini_key):
                         director = GeminiClipeDirector(api_key=gemini_key, model=gemini_model)
                         refinado = director.refinar_prompt_cena(
@@ -1157,7 +1178,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                 tempo_meio = segundos_para_tempo((t_ini + t_fim) / 2.0)
 
                 gemini_key = (dados.get("gemini_api_key") or "").strip() or os.getenv("GEMINI_API_KEY", "").strip()
-                gemini_model = (dados.get("gemini_model") or "").strip() or os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+                gemini_model = (dados.get("gemini_model") or "").strip() or os.getenv("GEMINI_MODEL", "gemini-4-neon").strip()
                 formato = (roteiro.get("_metadados", {}).get("formato") or "16:9").strip()
 
                 director = GeminiClipeDirector(api_key=gemini_key, model=gemini_model)
@@ -1197,7 +1218,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
 
                 qtd = max(1, min(int(dados.get("qtd_adicional", 8)), 20))
                 gemini_key = (dados.get("gemini_api_key") or "").strip() or os.getenv("GEMINI_API_KEY", "").strip()
-                gemini_model = (dados.get("gemini_model") or "").strip() or os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+                gemini_model = (dados.get("gemini_model") or "").strip() or os.getenv("GEMINI_MODEL", "gemini-4-neon").strip()
                 formato = (roteiro.get("_metadados", {}).get("formato") or "16:9").strip()
 
                 # Seleciona as N cenas mais longas para subdividir primeiro
@@ -1314,19 +1335,129 @@ class MusicHandler(SimpleHTTPRequestHandler):
             return
 
         # =====================================================================
-        # ESTÚDIO MUSICAL — GERAÇÃO DE MÚSICAS (SUNO / LYRIA / FAL.AI)
+        # ESTÚDIO MUSICAL — COMPOSITOR DE LETRAS & ARRANJOS (GEMINI 4 NEON)
+        # =====================================================================
+        if rota == "/api/compor-letra":
+            try:
+                gemini_key = (dados.get("gemini_api_key") or "").strip() or os.getenv("GEMINI_API_KEY", "").strip()
+                if not _chave_valida(gemini_key):
+                    self._responder_json({
+                        "sucesso": False,
+                        "erro": "Informe sua Gemini API Key no painel 🔑 Chaves & Tokens ou no .env (GEMINI_API_KEY).",
+                    })
+                    return
+
+                tema = (dados.get("tema") or "").strip()
+                estilo_ref = (dados.get("estilo") or "").strip()
+                idioma = (dados.get("idioma") or "Português (Brasil)").strip()
+                modelo_pref = (dados.get("gemini_model") or "").strip() or os.getenv("GEMINI_MODEL", "gemini-4-neon").strip()
+                midia_b64 = (dados.get("midia_b64") or "").strip()
+                midia_mime = (dados.get("midia_mime") or "").strip()
+
+                if not tema and not midia_b64:
+                    raise ValueError("Descreva a ideia/tema da música ou anexe uma foto/vídeo de inspiração.")
+
+                prompt_comp = f"""Você é um Compositor Musical e Produtor de Estúdio premiado, trabalhando em conjunto com o motor de áudio Google Lyria 3 / Lyria 3 Pro.
+
+PEDIDO DO USUÁRIO:
+- Ideia / Tema / História: {tema or "Inspire-se profundamente na mídia anexada (foto/vídeo)"}
+- Estilo / Referência atual (se houver): {estilo_ref or "Livre — escolha o gênero, andamento (BPM) e instrumentação ideais"}
+- Idioma da letra: {idioma}
+
+TAREFA:
+1. Crie um TÍTULO marcante para a música.
+2. Crie o campo `tags` em INGLÊS super detalhado para o **Google Lyria 3 / Lyria 3 Pro** (gênero, andamento exato em BPM, instrumentos específicos, timbre vocal, dinâmica emocional, qualidade de produção).
+3. Componha uma LETRA completa, emocionante e pronta para estúdio usando tags estruturais claras (`[Intro]`, `[Verse 1]`, `[Pre-Chorus]`, `[Chorus]`, `[Verse 2]`, `[Bridge]`, `[Solo]` ou `[Instrumental Break]`, `[Outro]`).
+4. Escreva um breve `arranjo_notas` (em português) explicando a dinâmica pensada para o Lyria 3 Pro.
+
+Retorne EXCLUSIVAMENTE um JSON válido com estas chaves:
+{{
+  "titulo": "string",
+  "tags": "string in English with genre, exact BPM, instruments, vocals and studio production cues for Lyria 3 Pro",
+  "letra": "string com a letra completa estruturada com tags [Verse 1], [Chorus], etc.",
+  "arranjo_notas": "string curta em português explicando o arranjo"
+}}"""
+
+                partes_req = []
+                if midia_b64:
+                    raw_b64 = midia_b64.split(",", 1)[1] if "," in midia_b64 else midia_b64
+                    mime_uso = midia_mime or "image/jpeg"
+                    if midia_b64.startswith("data:") and ";" in midia_b64:
+                        mime_uso = midia_b64.split(";", 1)[0].replace("data:", "")
+                    partes_req.append({"inlineData": {"mimeType": mime_uso, "data": raw_b64}})
+                partes_req.append({"text": prompt_comp})
+
+                payload_comp = {
+                    "contents": [{"role": "user", "parts": partes_req}],
+                    "generationConfig": {
+                        "temperature": 0.85,
+                        "maxOutputTokens": 8192,
+                        "responseMimeType": "application/json",
+                    },
+                }
+                headers_g = {"Content-Type": "application/json", "x-goog-api-key": gemini_key}
+                ssl_ctx = criar_contexto_ssl()
+
+                candidatos_mod = [modelo_pref] + [
+                    m for m in ("gemini-4-neon", "gemini-3.8-flash", "gemini-3.5-flash") if m != modelo_pref
+                ]
+                ultimo_erro = None
+                resultado_json = None
+                modelo_usado = None
+
+                for mod in candidatos_mod:
+                    try:
+                        url_g = f"https://generativelanguage.googleapis.com/v1beta/models/{mod}:generateContent"
+                        req_g = urllib.request.Request(
+                            url_g,
+                            data=json.dumps(payload_comp).encode("utf-8"),
+                            headers=headers_g,
+                            method="POST",
+                        )
+                        with urllib.request.urlopen(req_g, timeout=120, context=ssl_ctx) as resp:
+                            corpo = json.loads(resp.read().decode("utf-8"))
+                        partes_resp = (corpo.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
+                        txt = "".join(p.get("text", "") for p in partes_resp if "text" in p and not p.get("thought")).strip()
+                        if txt:
+                            resultado_json = GeminiClipeDirector._extrair_json(txt)
+                            modelo_usado = mod
+                            break
+                    except urllib.error.HTTPError as he:
+                        ultimo_erro = f"Gemini Erro {he.code} ({mod}): {he.read().decode('utf-8', errors='ignore')}"
+                    except Exception as ex:
+                        ultimo_erro = str(ex)
+
+                if not resultado_json:
+                    raise RuntimeError(ultimo_erro or "Falha ao compor letra com Gemini 4 Neon.")
+
+                self._responder_json({
+                    "sucesso": True,
+                    "modelo_usado": modelo_usado,
+                    "titulo": resultado_json.get("titulo", "Nova Canção"),
+                    "tags": resultado_json.get("tags", ""),
+                    "letra": resultado_json.get("letra", ""),
+                    "arranjo_notas": resultado_json.get("arranjo_notas", ""),
+                })
+            except Exception as e:
+                self._responder_json({"sucesso": False, "erro": str(e)}, status=500)
+            return
+
+        # =====================================================================
+        # ESTÚDIO MUSICAL — GERAÇÃO DE MÚSICAS (LYRIA 3 PRO / SUNO / FAL.AI)
         # =====================================================================
         if rota == "/api/gerar":
             titulo = dados.get("titulo", "Minha Música")
             tags = dados.get("tags", "acoustic pop")
             letra = dados.get("letra", "")
-            motor = dados.get("motor", "aimusicapi")
+            motor = dados.get("motor", "google_lyria_pro")
             token_ui = dados.get("token", "").strip()
+            midia_b64 = (dados.get("midia_b64") or "").strip()
+            midia_mime = (dados.get("midia_mime") or "").strip()
 
             ssl_ctx = criar_contexto_ssl()
 
-            # --- MOTOR GOOGLE LYRIA (Gemini API) ---
-            if motor in ("google_lyria_pro", "google_lyria_clip"):
+            # --- MOTOR GOOGLE LYRIA 3 / LYRIA 3 PRO / LYRIA 3.5 (Gemini API) ---
+            if motor in ("google_lyria_pro", "google_lyria_35", "google_lyria_clip"):
                 google_key = token_ui or os.getenv("GEMINI_API_KEY", "").strip()
                 if not _chave_valida(google_key):
                     self._responder_json({
@@ -1335,21 +1466,31 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     })
                     return
 
-                modelos_tentativa = (
-                    ["lyria-3.5", "lyria-3-pro-preview"]
-                    if motor == "google_lyria_pro"
-                    else ["lyria-3-clip-preview"]
-                )
+                if motor == "google_lyria_pro":
+                    modelos_tentativa = ["lyria-3-pro-preview", "lyria-3.5"]
+                elif motor == "google_lyria_35":
+                    modelos_tentativa = ["lyria-3.5", "lyria-3-pro-preview"]
+                else:
+                    modelos_tentativa = ["lyria-3-clip-preview"]
 
                 prompt_completo = (
                     f"Title: {titulo}\n"
-                    f"Musical Style & Instrumentation: {tags}\n\n"
-                    f"Create a high-fidelity complete song singing the exact lyrics below with matching vocals, rhythm, and arrangement:\n\n"
+                    f"Musical Style, BPM, Mood & Instrumentation: {tags}\n\n"
+                    f"Produce a studio-quality song following the structural tags, dynamics, rhythm, and singing the exact lyrics below:\n\n"
                     f"{letra}"
                 )
 
+                partes_lyria = []
+                if midia_b64:
+                    raw_b64 = midia_b64.split(",", 1)[1] if "," in midia_b64 else midia_b64
+                    mime_uso = midia_mime or "image/jpeg"
+                    if midia_b64.startswith("data:") and ";" in midia_b64:
+                        mime_uso = midia_b64.split(";", 1)[0].replace("data:", "")
+                    partes_lyria.append({"inlineData": {"mimeType": mime_uso, "data": raw_b64}})
+                partes_lyria.append({"text": prompt_completo})
+
                 payload_google = {
-                    "contents": [{"role": "user", "parts": [{"text": prompt_completo}]}]
+                    "contents": [{"role": "user", "parts": partes_lyria}]
                 }
                 headers_google = {
                     "Content-Type": "application/json",
@@ -1533,7 +1674,13 @@ class MusicHandler(SimpleHTTPRequestHandler):
 
                 self._responder_json({"sucesso": True, "motor": motor, "resultado": resp_data})
             except urllib.error.HTTPError as he:
-                self._responder_json({"sucesso": False, "erro": f"Erro {he.code}: {he.read().decode('utf-8', errors='ignore')}"})
+                detalhe_err = he.read().decode("utf-8", errors="ignore")
+                if he.code == 402:
+                    detalhe_err = (
+                        f"Sem créditos suficientes na AIMusicAPI (Erro 402: {detalhe_err}). "
+                        "Dica: troque o motor acima para Google Lyria 3 Pro / Lyria 3 Clip (usa sua GEMINI_API_KEY)."
+                    )
+                self._responder_json({"sucesso": False, "erro": f"Erro {he.code}: {detalhe_err}"})
             except Exception as e:
                 self._responder_json({"sucesso": False, "erro": str(e)})
             return

@@ -100,6 +100,7 @@ ESTILOS_VISUAIS = {
 
 GEMINI_API_BASE = "https://generativelanguage.googleapis.com"
 GEMINI_MODELOS_FALLBACK = [
+    "gemini-4-neon",
     "gemini-3.8-flash",
     "gemini-3.5-flash",
     "gemini-flash-latest",
@@ -280,7 +281,7 @@ def carregar_configuracoes() -> Dict[str, str]:
     load_dotenv(override=False)
     return {
         "gemini_api_key": os.getenv("GEMINI_API_KEY", "").strip(),
-        "gemini_model": os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash",
+        "gemini_model": os.getenv("GEMINI_MODEL", "gemini-4-neon").strip() or "gemini-4-neon",
         "foundry_endpoint": (
             os.getenv("AZURE_FOUNDRY_ENDPOINT", "").strip()
             or os.getenv("AZURE_FOUNDRY_FLUX_ENDPOINT", "").strip()
@@ -309,7 +310,7 @@ class GeminiClipeDirector:
     retornar um roteiro cinematográfico estruturado em JSON.
     """
 
-    def __init__(self, api_key: str, model: str = "gemini-3.8-flash"):
+    def __init__(self, api_key: str, model: str = "gemini-4-neon"):
         if not api_key or api_key == "sua_chave_gemini_aqui":
             raise ValueError(
                 "GEMINI_API_KEY não configurada. Defina sua chave do Google AI Studio no arquivo .env."
@@ -586,7 +587,9 @@ Retorne EXCLUSIVAMENTE um JSON válido (sem markdown, sem texto fora do JSON) se
                     raise RuntimeError(f"Gemini não retornou candidatos: {corpo}")
 
                 partes = candidatos[0].get("content", {}).get("parts", [])
-                texto_final = "".join(p.get("text", "") for p in partes if "text" in p).strip()
+                texto_final = "".join(
+                    p.get("text", "") for p in partes if "text" in p and not p.get("thought")
+                ).strip()
                 if not texto_final:
                     raise RuntimeError(f"Gemini retornou resposta vazia: {corpo}")
 
@@ -661,7 +664,9 @@ Retorne EXCLUSIVAMENTE um JSON válido com as chaves:
 
             corpo = resp.json()
             partes = (corpo.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
-            texto = "".join(p.get("text", "") for p in partes if "text" in p).strip()
+            texto = "".join(
+                p.get("text", "") for p in partes if "text" in p and not p.get("thought")
+            ).strip()
             if texto:
                 return self._extrair_json(texto)
 
@@ -749,7 +754,9 @@ Retorne EXCLUSIVAMENTE um JSON válido com estas chaves:
 
             corpo = resp.json()
             partes = (corpo.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
-            texto = "".join(p.get("text", "") for p in partes if "text" in p).strip()
+            texto = "".join(
+                p.get("text", "") for p in partes if "text" in p and not p.get("thought")
+            ).strip()
             if texto:
                 return self._extrair_json(texto)
 
