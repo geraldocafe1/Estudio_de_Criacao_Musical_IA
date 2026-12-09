@@ -427,6 +427,18 @@ class MusicHandler(SimpleHTTPRequestHandler):
             conteudo = index_path.read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store, must-revalidate")
+            self.send_header("Content-Length", str(len(conteudo)))
+            self.end_headers()
+            self.wfile.write(conteudo)
+            return
+
+        if rota == "/web/app.js":
+            js_path = BASE_DIR / "web" / "app.js"
+            conteudo = js_path.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/javascript; charset=utf-8")
+            self.send_header("Cache-Control", "no-store, must-revalidate")
             self.send_header("Content-Length", str(len(conteudo)))
             self.end_headers()
             self.wfile.write(conteudo)
