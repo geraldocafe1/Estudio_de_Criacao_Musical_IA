@@ -1168,9 +1168,11 @@
             <div class="form-group">
               <label for="motor">Escolha o Motor de Geração de Áudio:</label>
               <select id="motor" onchange="atualizarDicaMotor()">
-                <option value="google_lyria_pro" selected>Google Lyria 3 Pro (Produção Completa até 3 min — Recomendado)</option>
+                <option value="google_lyria_pro" selected>Google Lyria 3 Pro (Produção Completa até 3 min — Recomendado)
+                </option>
                 <option value="google_lyria_35">Google Lyria 3.5 (Estúdio Mais Recente — Gemini API)</option>
-                <option value="google_lyria_clip">Google Lyria 3 Clip (Prévia Rápida 30s / Plano Gratuito — Gemini API)</option>
+                <option value="google_lyria_clip">Google Lyria 3 Clip (Prévia Rápida 30s / Plano Gratuito — Gemini API)
+                </option>
                 <option value="aimusicapi">Suno AI (via AIMusicAPI.ai)</option>
                 <option value="fal_minimax">MiniMax Music v2.6 (via Fal.ai)</option>
                 <option value="fal_acestep">ACE-Step Open-Source (via Fal.ai)</option>
@@ -1183,23 +1185,28 @@
                   placeholder="Deixe vazio para usar sua GEMINI_API_KEY configurada em 🔑 Chaves & Tokens ou no .env">
                 <button type="button" class="btn-eye" onclick="toggleEye('token')">👁️</button>
               </div>
-              <span class="hint" id="motorHint">🌟 Lyria 3 Pro trabalha em conjunto com o Gemini 4 Neon usando sua GEMINI_API_KEY (salva em 🔑 Chaves & Tokens ou no .env).</span>
+              <span class="hint" id="motorHint">🌟 Lyria 3 Pro trabalha em conjunto com o Gemini 4 Neon usando sua
+                GEMINI_API_KEY (salva em 🔑 Chaves & Tokens ou no .env).</span>
             </div>
 
             <div class="cast-add-box" style="margin-top:0;">
-              <strong style="display:block; margin-bottom:0.5rem; font-size:0.9rem; color:#a5f3fc;">✨ Compositor Inteligente (Gemini 4 Neon) + Inspiração Multimodal (Lyria 3)</strong>
+              <strong style="display:block; margin-bottom:0.5rem; font-size:0.9rem; color:#a5f3fc;">✨ Compositor
+                Inteligente (Gemini 4 Neon) + Inspiração Multimodal (Lyria 3)</strong>
               <div class="form-group" style="margin-bottom:0.65rem;">
-                <label for="temaCompositor">Descreva a música que você quer criar (tema, emoção, gênero, BPM, instrumentos):</label>
+                <label for="temaCompositor">Descreva a música que você quer criar (tema, emoção, gênero, BPM,
+                  instrumentos):</label>
                 <input type="text" id="temaCompositor"
                   placeholder="Ex.: Pop rock emocionante sobre reencontro na estrada ao pôr do sol, 124 BPM, guitarra marcante e refrão explosivo">
               </div>
               <div class="form-row" style="align-items:end;">
                 <div class="form-group" style="margin:0;">
-                  <label for="midiaMultimodalInput">🖼️ Foto ou vídeo curto de inspiração (opcional — multimodal para Gemini 4 Neon e Lyria 3):</label>
+                  <label for="midiaMultimodalInput">🖼️ Foto ou vídeo curto de inspiração (opcional — multimodal para
+                    Gemini 4 Neon e Lyria 3):</label>
                   <input type="file" id="midiaMultimodalInput" accept="image/*,video/*" style="padding:0.42rem;">
                 </div>
                 <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-                  <button type="button" class="btn btn-cyan btn-sm" id="btnComporLetra" onclick="comporLetraComGemini4()">
+                  <button type="button" class="btn btn-cyan btn-sm" id="btnComporLetra"
+                    onclick="comporLetraComGemini4()">
                     🧠 Compor Letra & Arranjo (Gemini 4 Neon)
                   </button>
                   <button type="button" class="btn btn-secondary btn-sm" onclick="limparMidiaMultimodal()">
@@ -1255,12 +1262,21 @@
               <button type="button" class="preset-btn"
                 data-tags="brazilian pagode romantico, emotional passionate male vocals, dilsinho and ferrugem style, bright cavaquinho strumming, tantan and pandeiro groove, smooth electric piano, warm bassline, soulful backing vocals, romantic pagode ballad, 88 bpm">Pagode
                 Romântico (Dilsinho & Ferrugem)</button>
+              <button type="button" class="preset-btn"
+                data-tags="cinematic bilingual romantic pop ballad duet, emotional stadium pop, lush grand piano and sweeping orchestral strings, warm atmospheric synth pads, delicate clean acoustic guitar, ambient electric guitar with delay, modern pop drums building from soft snaps to a massive emotional climax, expressive slightly breathy male tenor vocals singing in Portuguese, soaring soulful female pop vocals singing in English, breathtaking intertwined vocal harmonies in the chorus, movie soundtrack atmosphere, no accordion, 90 bpm"
+                data-exclude="accordion, country, folk, heavy rock, rap">🎬 Pop Cinematográfico — Dueto Bilíngue (PT &
+                EN)</button>
+            </div>
+
+            <div class="form-group">
+              <label for="tags">Prompt de Estilo / Instrumentos (Style of Music — em inglês para maior precisão)</label>
+              <input type="text" id="tags"
+                value="brazilian pop rock, electric guitar riffs, punchy drums, driving bass, passionate male vocals, 125 bpm">
             </div>
 
             <div class="form-group" style="margin-bottom: 0;">
-              <label for="tags">Prompt de Estilo / Instrumentos (em inglês para maior precisão)</label>
-              <input type="text" id="tags"
-                value="brazilian pop rock, electric guitar riffs, punchy drums, driving bass, passionate male vocals, 125 bpm">
+              <label for="negativeTags">Estilos a Evitar (Exclude Styles / Campo Negativo — opcional)</label>
+              <input type="text" id="negativeTags" placeholder="Ex.: accordion, country, folk, heavy rock, rap">
             </div>
           </div>
 
@@ -1283,6 +1299,12 @@
                 onclick="inserirTag('\n\n[Beat Switch - Heavy 808 Bass, Trap Hi-Hats, Hard Beat]\n')">+ [Virada
                 Trap]</button>
               <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Outro]\n')">+ [Outro]</button>
+              <button type="button" class="tag-btn"
+                onclick="inserirTag('\n\n[Verse - Male Tenor Vocals, Portuguese]\n')">+ [Voz Masc PT]</button>
+              <button type="button" class="tag-btn"
+                onclick="inserirTag('\n\n[Verse - Soulful Female Vocals, English]\n')">+ [Voz Fem EN]</button>
+              <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Chorus - Bilingual Duet Harmonies]\n')">+
+                [Dueto PT/EN]</button>
             </div>
 
             <div class="form-group">
@@ -1682,7 +1704,7 @@ Mas eu te amo.
     <img id="lightboxImg" src="" alt="Ampliação da cena">
   </div>
 
-  <script src="/web/app.js?v=4"></script>
+  <script src="/web/app.js?v=5"></script>
 </body>
 
 </html>

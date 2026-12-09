@@ -65,6 +65,11 @@ GENEROS_SUGERIDOS = {
         "nome": "Pagode Romântico (Estilo Dilsinho & Ferrugem)",
         "tags": "brazilian pagode romantico, emotional passionate male vocals, dilsinho and ferrugem style, bright cavaquinho strumming, tantan and pandeiro groove, smooth electric piano, warm bassline, soulful backing vocals, romantic pagode ballad, 88 bpm",
     },
+    "13": {
+        "nome": "Pop Romântico Cinematográfico — Dueto Bilíngue (PT & EN)",
+        "tags": "cinematic bilingual romantic pop ballad duet, emotional stadium pop, lush grand piano and sweeping orchestral strings, warm atmospheric synth pads, delicate clean acoustic guitar, ambient electric guitar with delay, modern pop drums building from soft snaps to a massive emotional climax, expressive slightly breathy male tenor vocals singing in Portuguese, soaring soulful female pop vocals singing in English, breathtaking intertwined vocal harmonies in the chorus, movie soundtrack atmosphere, no accordion, 90 bpm",
+        "negative_tags": "accordion, country, folk, heavy rock, rap",
+    },
 }
 
 LETRA_EXEMPLO = """[Verse 1]
@@ -136,9 +141,9 @@ def solicitar_dados_musica():
     print("\n[2] Escolha o GÊNERO MUSICAL:")
     for chave, item in GENEROS_SUGERIDOS.items():
         print(f"    [{chave}] {item['nome']}")
-    print("    [13] Personalizado (digitar estilo e instrumentos)")
+    print("    [14] Personalizado (digitar estilo e instrumentos)")
 
-    opcao_genero = input("\nEscolha uma opção (1-13) [padrão: 1]: ").strip() or "1"
+    opcao_genero = input("\nEscolha uma opção (1-14) [padrão: 1]: ").strip() or "1"
 
     if opcao_genero in GENEROS_SUGERIDOS:
         genero_escolhido = GENEROS_SUGERIDOS[opcao_genero]["tags"]

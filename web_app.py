@@ -379,6 +379,7 @@ def obter_biblioteca_musicas():
             "arquivo_nome": audio_arq.name,
             "capa": f"/outputs/{capa_local.name}" if capa_local else meta.get("image_url"),
             "tags": meta.get("tags", "brazilian pop rock, electric guitar, passionate male vocals, 125 bpm"),
+            "negative_tags": meta.get("negative_tags", ""),
             "letra": meta.get("lyrics", ""),
             "motor": meta.get("motor") or (f"Suno ({meta.get('mv', 'chirp-v3-5')})" if meta.get("mv") else "Local Audio"),
             "duracao": meta.get("duration", ""),
@@ -390,6 +391,7 @@ def obter_biblioteca_musicas():
             "id": chave,
             "titulo": tpl["titulo"],
             "tags": tpl["tags"],
+            "negative_tags": tpl.get("negative_tags", ""),
             "letra": tpl["letra"],
         })
 
@@ -1349,6 +1351,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
 
                 tema = (dados.get("tema") or "").strip()
                 estilo_ref = (dados.get("estilo") or "").strip()
+                negative_tags = (dados.get("negative_tags") or "").strip()
                 idioma = (dados.get("idioma") or "Português (Brasil)").strip()
                 modelo_pref = (dados.get("gemini_model") or "").strip() or os.getenv("GEMINI_MODEL", "gemini-4-neon").strip()
                 midia_b64 = (dados.get("midia_b64") or "").strip()
@@ -1362,6 +1365,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
 PEDIDO DO USUÁRIO:
 - Ideia / Tema / História: {tema or "Inspire-se profundamente na mídia anexada (foto/vídeo)"}
 - Estilo / Referência atual (se houver): {estilo_ref or "Livre — escolha o gênero, andamento (BPM) e instrumentação ideais"}
+- Estilos / Instrumentos a EVITAR estritamente: {negative_tags or "Nenhum especificado"}
 - Idioma da letra: {idioma}
 
 TAREFA:
@@ -1448,6 +1452,7 @@ Retorne EXCLUSIVAMENTE um JSON válido com estas chaves:
         if rota == "/api/gerar":
             titulo = dados.get("titulo", "Minha Música")
             tags = dados.get("tags", "acoustic pop")
+            negative_tags = (dados.get("negative_tags") or "").strip()
             letra = dados.get("letra", "")
             motor = dados.get("motor", "google_lyria_pro")
             token_ui = dados.get("token", "").strip()
@@ -1473,9 +1478,11 @@ Retorne EXCLUSIVAMENTE um JSON válido com estas chaves:
                 else:
                     modelos_tentativa = ["lyria-3-clip-preview"]
 
+                bloco_excluir = f"Exclude Styles / Strictly Avoid: {negative_tags}\n" if negative_tags else ""
                 prompt_completo = (
                     f"Title: {titulo}\n"
-                    f"Musical Style, BPM, Mood & Instrumentation: {tags}\n\n"
+                    f"Musical Style, BPM, Mood & Instrumentation: {tags}\n"
+                    f"{bloco_excluir}\n"
                     f"Produce a studio-quality song following the structural tags, dynamics, rhythm, and singing the exact lyrics below:\n\n"
                     f"{letra}"
                 )
@@ -1554,6 +1561,7 @@ Retorne EXCLUSIVAMENTE um JSON válido com estas chaves:
                     json.dumps({
                         "title": titulo,
                         "tags": tags,
+                        "negative_tags": negative_tags,
                         "lyrics": letra,
                         "motor": f"Google ({modelo_usado})",
                         "arquivo": f"/outputs/{nome_arquivo}",
@@ -1651,6 +1659,8 @@ Retorne EXCLUSIVAMENTE um JSON válido com estas chaves:
                 "make_instrumental": False,
                 "mv": "chirp-v3-5",
             }
+            if negative_tags:
+                payload["negative_tags"] = negative_tags
 
             try:
                 req = urllib.request.Request(

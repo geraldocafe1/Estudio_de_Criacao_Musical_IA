@@ -277,6 +277,56 @@ Num pagode colado...
 É recaída certa, meu bem.
 (Cavaquinho suave em fade out)
 [Fade out]"""
+    },
+    "pop_romantico_bilingue": {
+        "titulo": "Entre Dois Mundos (Between Two Worlds)",
+        "tags": "cinematic bilingual romantic pop ballad duet, emotional stadium pop, lush grand piano and sweeping orchestral strings, warm atmospheric synth pads, delicate clean acoustic guitar, ambient electric guitar with delay, modern pop drums building from soft snaps to a massive emotional climax, expressive slightly breathy male tenor vocals singing in Portuguese, soaring soulful female pop vocals singing in English, breathtaking intertwined vocal harmonies in the chorus, movie soundtrack atmosphere, no accordion, 90 bpm",
+        "negative_tags": "accordion, country, folk, heavy rock, rap",
+        "letra": """[Intro - Lush Grand Piano, Warm Atmospheric Synth Pads, Soft Finger Snaps]
+
+[Verse 1 - Expressive Slightly Breathy Male Tenor Vocals, Portuguese]
+Sob a luz da cidade que nunca dorme em paz
+Eu guardo o teu sorriso no silêncio que se faz
+Cada quilômetro entre nós parece desacelerar
+Quando eu fecho os olhos e consigo te escutar
+
+[Verse 2 - Soaring Soulful Female Pop Vocals, English]
+Across the ocean sky, beneath the same pale moon
+I trace your shadow in the quiet of this room
+Every word we left unspoken echoes in the dark
+Still pulling both of us back to where we found the spark
+
+[Pre-Chorus - Building Strings, Ambient Electric Guitar with Delay, Duet]
+(Male - PT) Mesmo em línguas diferentes, o peito diz igual
+(Female - EN) Two hearts beating out of time, chasing something real
+
+[Chorus - Massive Emotional Climax, Sweeping Orchestral Strings, Intertwined Vocal Harmonies]
+(Male - PT) Entre dois mundos, eu ainda encontro o teu olhar
+(Female - EN) Holding onto every second, never letting go
+(Duet) Dois destinos que o tempo não consegue apagar
+(Female - EN) Even miles apart, you're the only home I know!
+
+[Verse 3 - Male & Female Alternating, Soft Acoustic Guitar & Piano]
+(Male - PT) Se a noite cair fria e o medo aparecer
+(Female - EN) Just call my name into the wind, I'll find my way to you
+(Male - PT) Não existe fronteira quando a alma reconhece
+(Female - EN) Every cinematic moment leads me right back to the truth
+
+[Bridge - Orchestral Swell, Soaring High Harmonies]
+(Female - EN) Let the lights fade out, let the whole world stand still
+(Male - PT) Que o mundo pare agora só pra nos ouvir cantar
+(Duet) Our love is louder than the distance, stronger than the night!
+
+[Chorus - Stadium Pop Finale, Full Drums & Intertwined Harmonies]
+(Male - PT) Entre dois mundos, eu ainda encontro o teu olhar
+(Female - EN) Holding onto every second, never letting go
+(Duet) Dois destinos que o tempo não consegue apagar
+(Female - EN) Even miles apart, you're the only home I know!
+
+[Outro - Solo Grand Piano, Soft Breathy Duet Fade Out]
+(Male - PT) Entre dois mundos...
+(Female - EN) You're my only home...
+[Fade out]"""
     }
 }
 

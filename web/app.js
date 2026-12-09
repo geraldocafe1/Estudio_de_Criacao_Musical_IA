@@ -223,6 +223,7 @@ async function lerMidiaMultimodalSelecionada() {
 async function comporLetraComGemini4() {
   const tema = document.getElementById('temaCompositor').value.trim();
   const estilo = document.getElementById('tags').value.trim();
+  const negative_tags = (document.getElementById('negativeTags')?.value || '').trim();
   const midia = await lerMidiaMultimodalSelecionada();
   if (!tema && !midia.midia_b64) {
     mostrarStatus('compositorStatusBox', 'warning', 'Descreva a ideia da música acima ou anexe uma foto/vídeo de inspiração.');
@@ -242,6 +243,7 @@ async function comporLetraComGemini4() {
       body: JSON.stringify({
         tema,
         estilo,
+        negative_tags,
         gemini_api_key: ui.gemini_api_key,
         gemini_model: ui.gemini_model || 'gemini-4-neon',
         midia_b64: midia.midia_b64,
@@ -295,9 +297,11 @@ async function carregarBiblioteca() {
   }
 }
 
-function carregarNoEditor(titulo, tags, letra) {
+function carregarNoEditor(titulo, tags, letra, negativeTags = '') {
   document.getElementById('titulo').value = titulo;
   document.getElementById('tags').value = tags;
+  const negEl = document.getElementById('negativeTags');
+  if (negEl) negEl.value = negativeTags || '';
   if (letra) document.getElementById('letra').value = letra;
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -332,7 +336,7 @@ function renderizarBiblioteca() {
         </div>
       `;
       elGeradas.appendChild(div);
-      document.getElementById(`btnLoadGerada${idx}`).onclick = () => carregarNoEditor(m.titulo, m.tags, m.letra);
+      document.getElementById(`btnLoadGerada${idx}`).onclick = () => carregarNoEditor(m.titulo, m.tags, m.letra, m.negative_tags || '');
       document.getElementById(`btnClipeGerada${idx}`).onclick = () => abrirMusicaNoEstudioClipe(m.arquivo, m.titulo);
     });
   }
@@ -350,7 +354,7 @@ function renderizarBiblioteca() {
       <button type="button" class="btn btn-secondary btn-sm" id="btnLoadEx${idx}">✨ Usar este Exemplo no Editor</button>
     `;
     elExemplos.appendChild(div);
-    document.getElementById(`btnLoadEx${idx}`).onclick = () => carregarNoEditor(ex.titulo, ex.tags, ex.letra);
+    document.getElementById(`btnLoadEx${idx}`).onclick = () => carregarNoEditor(ex.titulo, ex.tags, ex.letra, ex.negative_tags || '');
   });
 }
 
@@ -360,6 +364,8 @@ function inicializarPresets() {
       document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       document.getElementById('tags').value = btn.dataset.tags;
+      const negEl = document.getElementById('negativeTags');
+      if (negEl) negEl.value = btn.dataset.exclude || '';
     });
   });
 }
@@ -376,6 +382,7 @@ function inserirTag(tag) {
 async function dispararGeracao() {
   const titulo = document.getElementById('titulo').value.trim();
   const tags = document.getElementById('tags').value.trim();
+  const negative_tags = (document.getElementById('negativeTags')?.value || '').trim();
   const letra = document.getElementById('letra').value.trim();
   const motor = document.getElementById('motor').value;
   const token = obterTokenParaMotor(motor);
@@ -393,6 +400,7 @@ async function dispararGeracao() {
       body: JSON.stringify({
         titulo,
         tags,
+        negative_tags,
         letra,
         motor,
         token,
