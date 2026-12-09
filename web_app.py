@@ -445,7 +445,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     ),
                 },
                 "defaults": {
-                    "gemini_model": os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+                    "gemini_model": os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
                     "foundry_endpoint": os.getenv("AZURE_FOUNDRY_ENDPOINT", "") or os.getenv("AZURE_FOUNDRY_FLUX_ENDPOINT", ""),
                     "foundry_model": os.getenv("AZURE_FOUNDRY_FLUX_MODEL", "FLUX.2-pro"),
                     "foundry_api_version": os.getenv("AZURE_FOUNDRY_API_VERSION", "preview"),
@@ -682,7 +682,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
         if rota == "/api/clipe/gerar-roteiro":
             try:
                 gemini_key = (dados.get("gemini_api_key") or "").strip() or os.getenv("GEMINI_API_KEY", "").strip()
-                gemini_model = (dados.get("gemini_model") or "").strip() or os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+                gemini_model = (dados.get("gemini_model") or "").strip() or os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
                 musica_ref = (dados.get("musica") or "").strip()
                 estilo = (dados.get("estilo") or "Automático (escolher estética ideal para a música)").strip()
                 formato = (dados.get("formato") or "16:9").strip()
@@ -923,7 +923,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
 
                 if correcao:
                     gemini_key = (dados.get("gemini_api_key") or "").strip() or os.getenv("GEMINI_API_KEY", "").strip()
-                    gemini_model = (dados.get("gemini_model") or "").strip() or os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+                    gemini_model = (dados.get("gemini_model") or "").strip() or os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
                     if usar_gemini_correcao and _chave_valida(gemini_key):
                         director = GeminiClipeDirector(api_key=gemini_key, model=gemini_model)
                         refinado = director.refinar_prompt_cena(

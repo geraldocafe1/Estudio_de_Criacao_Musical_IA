@@ -99,7 +99,12 @@ ESTILOS_VISUAIS = {
 }
 
 GEMINI_API_BASE = "https://generativelanguage.googleapis.com"
-GEMINI_MODELOS_FALLBACK = ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"]
+GEMINI_MODELOS_FALLBACK = [
+    "gemini-3.8-flash",
+    "gemini-3.5-flash",
+    "gemini-flash-latest",
+    "gemini-3.5-flash-lite",
+]
 
 
 # =============================================================================
@@ -275,7 +280,7 @@ def carregar_configuracoes() -> Dict[str, str]:
     load_dotenv(override=False)
     return {
         "gemini_api_key": os.getenv("GEMINI_API_KEY", "").strip(),
-        "gemini_model": os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash",
+        "gemini_model": os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash",
         "foundry_endpoint": (
             os.getenv("AZURE_FOUNDRY_ENDPOINT", "").strip()
             or os.getenv("AZURE_FOUNDRY_FLUX_ENDPOINT", "").strip()
@@ -304,7 +309,7 @@ class GeminiClipeDirector:
     retornar um roteiro cinematográfico estruturado em JSON.
     """
 
-    def __init__(self, api_key: str, model: str = "gemini-2.5-flash"):
+    def __init__(self, api_key: str, model: str = "gemini-3.8-flash"):
         if not api_key or api_key == "sua_chave_gemini_aqui":
             raise ValueError(
                 "GEMINI_API_KEY não configurada. Defina sua chave do Google AI Studio no arquivo .env."
