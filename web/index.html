@@ -1249,7 +1249,8 @@
               <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Bridge]\n')">+ [Bridge]</button>
               <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Choir]\n')">+ [Choir]</button>
               <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Guitar Solo]\n')">+ [Guitar Solo]</button>
-              <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Cavaquinho Solo]\n')">+ [Solo Cavaquinho]</button>
+              <button type="button" class="tag-btn" onclick="inserirTag('\n\n[Cavaquinho Solo]\n')">+ [Solo
+                Cavaquinho]</button>
               <button type="button" class="tag-btn"
                 onclick="inserirTag('[Intro - Solo Acoustic Guitar, Soft Vocals, No Drums]\n')">+ [Intro
                 Violão]</button>
@@ -1413,15 +1414,19 @@ Mas eu te amo.
               </select>
             </div>
             <div class="form-group">
-              <label for="clipeNumCenas">Quantidade de Cenas</label>
-              <select id="clipeNumCenas">
-                <option value="">Automático (8 a 12 cenas)</option>
-                <option value="6">6 cenas (Clipe ágil)</option>
-                <option value="8">8 cenas (Equilibrado)</option>
-                <option value="10">10 cenas (Detalhado)</option>
-                <option value="12">12 cenas (Cinematográfico)</option>
-                <option value="15">15 cenas (Ritmo rápido)</option>
+              <label for="clipeNumCenas">Quantidade de Cenas / Imagens no Clipe</label>
+              <select id="clipeNumCenas" onchange="aoMudarQtdCenas()">
+                <option value="">Automático cinematográfico (24 a 36 cenas • ~6–8s cada)</option>
+                <option value="16">16 cenas (Ritmo calmo • ~12–15s cada)</option>
+                <option value="24">24 cenas (Equilibrado • ~8–10s cada)</option>
+                <option value="32">32 cenas (Dinâmico • ~6–7s cada)</option>
+                <option value="40">40 cenas (Clipe ágil • ~5s cada)</option>
+                <option value="50">50 cenas (Edição acelerada • ~4s cada)</option>
+                <option value="60">60 cenas (Máximo dinamismo • ~3–4s cada)</option>
+                <option value="custom">Personalizado (escolher quantidade exata...)</option>
               </select>
+              <input type="number" id="clipeNumCenasCustom" min="4" max="100" value="36"
+                placeholder="Digite o nº de cenas (ex.: 36, 45, 60)" style="display:none; margin-top:0.4rem;">
             </div>
           </div>
 
@@ -1531,21 +1536,35 @@ Mas eu te amo.
             </div>
 
             <div class="scenes-toolbar">
-              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.7rem;">
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.65rem;">
                 <button type="button" class="btn btn-cyan" id="btnGerarTodas" onclick="gerarTodasImagensPendentes()">
                   🎨 Gerar Imagens de Todas as Cenas Pendentes
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnExpandirCenas"
+                  onclick="expandirCenasProjeto(8)"
+                  title="Usa o Gemini para subdividir as 8 cenas mais longas e deixar o clipe com cortes mais rápidos">
+                  ➕ Adicionar +8 Cenas (Mais Dinâmico)
                 </button>
                 <button type="button" class="btn btn-danger btn-sm" id="btnPararLote" onclick="pararGeracaoLote()"
                   style="display:none;">
                   ⏹️ Parar Lote
                 </button>
+                <label class="checkbox-label" style="gap:0.35rem;">
+                  ⚡ Lote:
+                  <select id="selectParalelismoLote" style="width:auto; padding:0.3rem 0.55rem; font-size:0.82rem;">
+                    <option value="1">1 por vez</option>
+                    <option value="2" selected>2 simultâneas (Recomendado)</option>
+                    <option value="3">3 simultâneas (Rápido)</option>
+                  </select>
+                </label>
                 <label class="checkbox-label">
                   <input type="checkbox" id="chkRefConsistencia">
                   Usar 1ª cena aprovada como referência visual (consistência)
                 </label>
               </div>
-              <span class="hint">Se alguma cena ficar estranha, clique em <strong>🔄 Corrigir & Regerar</strong> ou
-                <strong>🗑️ Remover Imagem</strong> direto no card dela.</span>
+              <span class="hint">Se quiser mais cortes no vídeo, clique em <strong>➕ Adicionar +8 Cenas</strong> acima
+                ou em <strong>✂️ Dividir em 2</strong> em qualquer cena. Se alguma foto ficar estranha, use <strong>🔄
+                  Corrigir & Regerar</strong>.</span>
               <div class="progress-bar-wrap">
                 <div class="progress-bar-fill" id="progressoCenasFill"></div>
               </div>
@@ -1648,6 +1667,7 @@ Mas eu te amo.
     let projetoAtual = null;
     let cancelarLoteFlag = false;
     let prePersonagens = [];
+    const cenasEmGeracao = new Set();
 
     // Estado do Preview / Renderizador Canvas
     let previewAtivo = false;
@@ -1693,8 +1713,8 @@ Mas eu te amo.
 
     function persistirChavesLocal() {
       try {
-        localStorage.setItem(LS_KEYS, JSON.stringify(lerChavesUI()));
-      } catch (e) {}
+        localStorage.setItem(LS_K EYS, JSON.stringify(lerChavesUI()));
+      } catch (e) { }
       atualizarPillsChaves();
     }
 
@@ -1713,8 +1733,8 @@ Mas eu te amo.
         if (salvo.foundry_endpoint) document.getElementById('cfgFoundryEndpoint').value = salvo.foundry_endpoint;
         if (salvo.foundry_api_key) document.getElementById('cfgFoundryKey').value = salvo.foundry_api_key;
         if (salvo.foundry_model) document.getElementById('cfgFoundryModel').value = salvo.foundry_model;
-        if (salvo.foundry_api_version) document.getElementById('cfgFoundryVersion').value = salvo.foundry_api_version;
-      } catch (e) {}
+        if (salvo.foundry_api_version) document.getElementById('cfgFoundryVersion ').value = salvo.foundry_api_version;
+      } catch (e) { }
     }
 
     async function carregarStatusEnv() {
@@ -1730,13 +1750,13 @@ Mas eu te amo.
           document.getElementById('cfgFoundryModel').value = defs.foundry_model;
         }
         if (defs.foundry_api_version && !localStorage.getItem(LS_KEYS)) {
-          document.getElementById('cfgFoundryVersion').value = defs.foundry_api_version; 
+          document.getElementBId('cfgFoundryVersion').value = defs.foundry_api_version;
         }
         if (defs.gemini_model && !localStorage.getItem(LS_KEYS)) {
           document.getElementById('cfgGeminiModel').value = defs.gemini_model;
-        }
+         }
         atualizarPillsChaves();
-      } catch (e) {}
+      } catch (e) { }
     }
 
     function atualizarPillsChaves() {
@@ -2009,12 +2029,12 @@ Mas eu te amo.
             try {
               const saveResp = await fetch('/api/clipe/garantir-audio-local', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ url: audioUrl,  titulo, tags, letra, motor }),
+                headers: { 'Content-Type': 'application/json },
+                body: JSON.stringify({ url: audioUrl, titulo, tags, letra, motor }),
               });
               const saveData = await saveResp.json();
-              if (saveData.sucesso && saveData.arquivo) arquivoLocal = saveData.arquivo;
-            } catch (e) {}
+              if (saveData.sucesso && saveData.arquivo) a rquivoLocal = saveData.arquivo;
+            } catch (e) { }
 
             const nomeArquivo = `${titulo.replace(/\s+/g, '_')}.mp3`;
             const urlDownload = `/api/download?url=${encodeURIComponent(arquivoLocal)}&nome=${encodeURIComponent(nomeArquivo)}`;
@@ -2220,10 +2240,10 @@ Mas eu te amo.
       }
       el.innerHTML = prePersonagens.map((p, idx) => `
         <div class="cast-card ${p.imagem_b64 ? 'has-photo' : ''}">
-          <div class="cast-top">
+            lass="cast-top">
             ${p.imagem_b64
-              ? `<img src="${p.imagem_b64}" class="cast-avatar" onclick="abrirLightbox('${p.imagem_b64}')">`
-              : `<div class="cast-avatar">👤</div>`}
+          ? `<img src="${p.imagem_b64}" class="cast          ck="abrirLightbox('${p.imagem_b64}')">`
+          : `<div class="cast-avatar">👤</div>`}
             <div class="cast-info" style="flex:1;">
               <h4>${escapeHtml(p.nome)}</h4>
               <p>${escapeHtml(p.papel || 'Sem descrição')}</p>
@@ -2233,6 +2253,20 @@ Mas eu te amo.
           </div>
         </div>
       `).join('');
+    }
+
+    function aoMudarQtdCenas() {
+      const sel = document.getElementById('clipeNumCenas').value;
+      document.getElementById('clipeNumCenasCustom').style.display = sel === 'custom' ? 'block' : 'none';
+    }
+
+    function obterNumCenasSelecionado() {
+      const sel = document.getElementById('clipeNumCenas').value;
+      if (sel === 'custom') {
+        const val = parseInt(document.getElementById('clipeNumCenasCustom').value, 10);
+        return (val && val > 0) ? val : null;
+      }
+      return sel ? parseInt(sel, 10) : null;
     }
 
     async function gerarRoteiroClipe() {
@@ -2245,7 +2279,7 @@ Mas eu te amo.
       const btn = document.getElementById('btnGerarRoteiro');
       btn.disabled = true;
       btn.textContent = '⏳ Gemini está ouvindo a música e dirigindo as cenas...';
-      mostrarStatus('clipeRoteiroStatus', 'info', '🎧 Enviando áudio para a API do Google Gemini. Isso leva cerca de 15 a 40 segundos conforme o tamanho da música...');
+      mostrarStatus('clipeRoteiroStatus', 'info', '🎧 Enviando áudio para a API do Google Gemini. Com mais cenas (24–60), a roteirização pode levar de 25 a 60 segundos...');
 
       try {
         const resp = await fetch('/api/clipe/gerar-roteiro', {
@@ -2255,7 +2289,7 @@ Mas eu te amo.
             musica,
             estilo: document.getElementById('clipeEstilo').value,
             formato: document.getElementById('clipeFormato').value,
-            num_cenas: document.getElementById('clipeNumCenas').value || null,
+            num_cenas: obterNumCenasSelecionado(),
             instrucoes_extras: document.getElementById('clipeInstrucoesExtras').value.trim(),
             personagens: prePersonagens,
             gemini_api_key: ui.gemini_api_key,
@@ -2334,9 +2368,8 @@ Mas eu te amo.
       document.getElementById('contadorPersonagensFoto').textContent =
         `${comFoto} de ${elenco.length} personagem(ns) com foto de referência`;
 
-      const grid = document.getElementById('projElencoGrid');
-      if (!elenco.length) {
-        grid.innerHTML = '<p class="hint">Nenhum personagem cadastrado ainda. Adicione um personagem abaixo com foto de referência para manter o mesmo rosto nas cenas.</p>';
+      const grid = document.getElementById('projEl                if (!elenco.length) {
+        grid.innerHTML = '<p class="hint">Nenhum personagem cadastrado ainda. Adicione um personagem abaixo com foto de r             manter o mesmo rosto nas cenas.</p>';
         return;
       }
 
@@ -2349,8 +2382,8 @@ Mas eu te amo.
         card.innerHTML = `
           <div class="cast-top">
             ${temFoto
-              ? `<img src="${escapeHtml(p.imagem_url)}" class="cast-avatar" alt="${escapeHtml(p.nome)}" onclick="abrirLightbox('${escapeHtml(p.imagem_url)}')">`
-              : `<div class="cast-avatar" title="Envie uma foto de referência">👤</div>`}
+            ? `<img src="${escapeHtml(p.imagem_url)}" class="cast-avatar" alt="${escapeHtml(p.nome)}" onclick="abrirLightbox('${escapeHtml(p.imagem_url)}')">`
+            : `<div class="cast-avatar" title="Envie uma foto de referência">👤</div>`}
             <div class="cast-info" style="flex:1;">
               <h4>${escapeHtml(p.nome)}</h4>
               <p>${escapeHtml(p.papel || p.descricao_visual || 'Personagem do clipe')}</p>
@@ -2369,6 +2402,9 @@ Mas eu te amo.
           </div>
         `;
         grid.appendChild(card);
+        if (cenasEmGeracao.has(num)) {
+          definirCarregandoCena(num, true, 'Gerando imagem no Microsoft Foundry FLUX.2-pro...');
+        }
       });
     }
 
@@ -2556,46 +2592,46 @@ Mas eu te amo.
             const cls = ativo ? (temFotoP ? 'active-photo' : 'active-nophoto') : '';
             const avatarMini = temFotoP ? `<img src="${escapeHtml(p.imagem_url)}" alt="">` : '';
             const statusIcon = ativo ? (temFotoP ? '✔' : '⚠') : '+';
-            chipsHtml += `<button type="button" class="char-chip ${cls}" title="Clique para incluir/remover ${escapeHtml(p.nome)} nesta cena" onclick="alternarPersonagemNaCena(${num}, '${escapeHtml(p.id)}')">${avatarMini}${escapeHtml(p.nome)} ${statusIcon}</button>`;
+            chipsHtml += `<button type="button" class="char-chip ${cls}" title="Clique para incluir/remover ${escapeHtml(p.nome)} nesta cena" onclick="alternarPersonagemNaCena(${num}, '${escapeHtml(p.id)}')">${avatarMini}${escapeHtml(p.nom            on}</button>`;
           });
           chipsHtml += `</div>`;
         }
-        const refsLineHtml = refsAtivasComFoto.length
-          ? `<div class="ref-used-line">🔗 Multi-ref FLUX.2-pro: ${escapeHtml(refsAtivasComFoto.join(', '))}</div>`
+        const refsLineHtml = refsAtivasComFot                 ? `<div class="ref-used-line">🔗 Multi-ref FLUX.2-pro: ${escapeHtml(refsAtivasComFoto.join(', '))}</div>`
           : '';
 
         card.innerHTML = `
           <div class="scene-head">
             <span class="scene-num">CENA ${String(num).padStart(2, '0')}</span>
-            <span class="scene-sec">${escapeHtml(c.secao_musica)}${revBadge}</span>
+            <span class="scene-sec">          (c.secao_musica)}${revBadge}</span>
             <span class="scene-time">${escapeHtml(c.tempo_inicio)} – ${escapeHtml(c.tempo_fim)}</span>
           </div>
           <div class="scene-media ${mediaClass}" id="sceneMedia_${num}">
             ${temImg
-              ? `<img src="${escapeHtml(c.imagem_url)}" alt="Cena ${num}" onclick="abrirLightbox('${escapeHtml(c.imagem_url)}')">`
-              : `<div class="scene-placeholder">
+            ? `<img src="${escapeHtml(c.imagem_url)}" alt="Cena ${num}" onclick="abrirLightbox('${escapeHtml(c.imagem_url)}')">`
+            : `<div class="scene-placeholder">
                    <div style="font-size:2rem;">🖼️</div>
-                   <div>Imagem ainda não gerada</div>
-                   <button type="button" class="btn btn-cyan btn-sm" onclick="gerarImagemCena(${num})">✨ Gerar no FLUX.2-pro</button>
+                   <div>Imagem ain            iv>
+                   <button type="button" class="btn btn-cyan btn-sm" onclick="gerarImagemCena(${num})">✨ Gerar            button>
                  </div>`
-            }
+          }
           </div>
           <div class="scene-body">
             ${chipsHtml}
             ${refsLineHtml}
             <div class="scene-lyric">“${escapeHtml(c.trecho_letra)}”</div>
-            <div class="scene-desc">${escapeHtml(c.descricao_cena)}</div>
+            <div class="scene-desc          (c.descricao_cena)}</div>
             <div class="scene-meta-small">
               <strong>Câmera:</strong> ${escapeHtml(c.enquadramento_camera)} • <strong>Luz:</strong> ${escapeHtml(c.iluminacao_cores)}
             </div>
 
             <div class="scene-actions">
               ${!temImg
-                ? `<button type="button" class="btn btn-cyan btn-sm" onclick="gerarImagemCena(${num})">🖼️ Gerar Imagem</button>`
-                : `<button type="button" class="btn btn-warning btn-sm" onclick="alternarBoxCorrecao(${num})">🔄 Corrigir & Regerar</button>
+            ? `<button type="button" class="btn btn-cyan btn-sm" onclick="gerarImagemCena(${num})">🖼️ Gerar Imagem</button>`
+            : `<button type="button" class="btn btn-warning btn-sm" onclick="alternarBoxCorrecao(${num})">🔄 Corrigir & Regerar</button>
                    <button type="button" class="btn btn-danger btn-sm" onclick="removerImagemCena(${num})">🗑️ Remover Foto</button>`
-              }
+          }
               <button type="button" class="btn btn-secondary btn-sm" onclick="alternarEditorPrompts(${num})">✏️ Prompts</button>
+              <button type="button" class="btn btn-secondary btn-sm" title="Subdividir esta cena em 2 planos complementares com Gemini" onclick="dividirCenaEmDois(${num})">✂️ Dividir em 2</button>
               <button type="button" class="btn btn-danger btn-sm" title="Excluir esta cena do roteiro" onclick="removerCenaCompleta(${num})">❌ Excluir Cena</button>
             </div>
 
@@ -2628,6 +2664,9 @@ Mas eu te amo.
           </div>
         `;
         grid.appendChild(card);
+        if (cenasEmGeracao.has(num)) {
+          definirCarregandoCena(num, true, 'Gerando imagem no Microsoft Foundry FLUX.2-pro...');
+        }
       });
     }
 
@@ -2668,6 +2707,7 @@ Mas eu te amo.
     async function gerarImagemCena(cenaNum, opts = {}) {
       if (!projetoAtual) return false;
       const ui = lerChavesUI();
+      cenasEmGeracao.add(Number(cenaNum));
       definirCarregandoCena(cenaNum, true, opts.correcao ? 'Refinando prompt e regerando no FLUX.2-pro...' : 'Gerando imagem no Microsoft Foundry FLUX.2-pro...');
 
       try {
@@ -2691,6 +2731,7 @@ Mas eu te amo.
           }),
         });
         const data = await resp.json();
+        cenasEmGeracao.delete(Number(cenaNum));
         if (!data.sucesso) {
           definirCarregandoCena(cenaNum, false);
           mostrarStatus('clipeCenasStatus', 'error', `<strong>Erro na Cena ${cenaNum}:</strong> ${escapeHtml(data.erro)}<br><span class="hint">Confira Endpoint e API Key do Microsoft Foundry em 🔑 Chaves & Tokens.</span>`);
@@ -2701,6 +2742,7 @@ Mas eu te amo.
         mostrarStatus('clipeCenasStatus', 'success', `✔ Imagem da <strong>Cena ${String(cenaNum).padStart(2, '0')}</strong> gerada com sucesso no FLUX.2-pro!`);
         return true;
       } catch (e) {
+        cenasEmGeracao.delete(Number(cenaNum));
         definirCarregandoCena(cenaNum, false);
         mostrarStatus('clipeCenasStatus', 'error', `Erro de conexão na Cena ${cenaNum}: ${escapeHtml(e.message)}`);
         return false;
@@ -2781,9 +2823,76 @@ Mas eu te amo.
       }
     }
 
+    async function dividirCenaEmDois(cenaNum) {
+      if (!projetoAtual) return;
+      const ui = lerChavesUI();
+      definirCarregandoCena(cenaNum, true, 'Dividindo cena em 2 planos no Gemini...');
+      mostrarStatus('clipeCenasStatus', 'info', `✂️ Criando novo plano complementar para a Cena ${String(cenaNum).padStart(2, '0')} via Gemini...`);
+      try {
+        const resp = await fetch('/api/clipe/dividir-cena', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            projeto_id: projetoAtual.projeto_id,
+            cena_numero: cenaNum,
+            gemini_api_key: ui.gemini_api_key,
+            gemini_model: ui.gemini_model,
+          }),
+        });
+        const data = await resp.json();
+        if (!data.sucesso) {
+          definirCarregandoCena(cenaNum, false);
+          mostrarStatus('clipeCenasStatus', 'error', escapeHtml(data.erro));
+          return;
+        }
+        projetoAtual = data;
+        renderizarGradeCenas();
+        mostrarStatus('clipeCenasStatus', 'success', `✔ Cena ${String(cenaNum).padStart(2, '0')} dividida em 2 planos! Agora o roteiro tem <strong>${data.roteiro.cenas.length} cenas</strong>.`);
+        atualizarStatusClipe();
+      } catch (e) {
+        definirCarregandoCena(cenaNum, false);
+        mostrarStatus('clipeCenasStatus', 'error', 'Erro ao dividir cena: ' + escapeHtml(e.message));
+      }
+    }
+
+    async function expandirCenasProjeto(qtd = 8) {
+      if (!projetoAtual) return;
+      const ui = lerChavesUI();
+      const btn = document.getElementById('btnExpandirCenas');
+      btn.disabled = true;
+      btn.textContent = `⏳ Criando +${qtd} cenas no Gemini...`;
+      mostrarStatus('clipeCenasStatus', 'info', `✨ Subdividindo as ${qtd} cenas mais longas em novos planos cinematográficos via Gemini (preservando todas as imagens já geradas)...`);
+      try {
+        const resp = await fetch('/api/clipe/expandir-cenas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            projeto_id: projetoAtual.projeto_id,
+            qtd_adicional: qtd,
+            gemini_api_key: ui.gemini_api_key,
+            gemini_model: ui.gemini_model,
+          }),
+        });
+        const data = await resp.json();
+        if (!data.sucesso) {
+          mostrarStatus('clipeCenasStatus', 'error', escapeHtml(data.erro));
+          return;
+        }
+        projetoAtual = data;
+        renderizarGradeCenas();
+        mostrarStatus('clipeCenasStatus', 'success', `🎉 <strong>+${data.adicionadas} novas cenas</strong> adicionadas! Agora o clipe tem <strong>${data.roteiro.cenas.length} cenas</strong>. Clique em <strong>Gerar Imagens de Todas as Cenas Pendentes</strong> para preencher as novas fotos.`);
+        atualizarStatusClipe();
+      } catch (e) {
+        mostrarStatus('clipeCenasStatus', 'error', 'Erro ao expandir cenas: ' + escapeHtml(e.message));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '➕ Adicionar +8 Cenas (Mais Dinâmico)';
+      }
+    }
+
     async function gerarTodasImagensPendentes() {
       if (!projetoAtual) return;
-      const pendentes = (projetoAtual.roteiro.cenas || []).filter(c => !c.imagem_url);
+      const pendentes = (projetoAtual.roteiro.cenas || []).filter(c => !c.imagem_url).map(c => Number(c.numero));
       if (!pendentes.length) {
         mostrarStatus('clipeCenasStatus', 'success', '✔ Todas as cenas já possuem imagem gerada!');
         return;
@@ -2795,26 +2904,47 @@ Mas eu te amo.
       btnTodas.disabled = true;
       btnParar.style.display = 'inline-flex';
 
+      const paralelismo = Math.max(1, Math.min(3, parseInt(document.getElementById('selectParalelismoLote')?.value || '2', 10) || 2));
+      const fila = [...pendentes];
       let okCount = 0;
-      for (let i = 0; i < pendentes.length; i++) {
-        if (cancelarLoteFlag) {
-          mostrarStatus('clipeCenasStatus', 'warning', `⏹️ Geração em lote interrompida após ${okCount} imagem(ns).`);
-          break;
-        }
-        const cenaNum = Number(pendentes[i].numero);
-        mostrarStatus('clipeCenasStatus', 'info', `🎨 Gerando lote: Cena ${String(cenaNum).padStart(2, '0')} (${i + 1}/${pendentes.length}) no Microsoft Foundry FLUX.2-pro...`);
-        const ok = await gerarImagemCena(cenaNum);
+      let falhas = 0;
+
+      // Se a referência de consistência da 1ª cena estiver ligada e ainda não existir nenhuma imagem, gera a primeira sozinha antes do lote paralelo
+      const usarRef = document.getElementById('chkRefConsistencia').checked;
+      const jaTemAlguma = (projetoAtual.roteiro.cenas || []).some(c => Boolean(c.imagem_url));
+      if (usarRef && !jaTemAlguma && fila.length > 0 && !cancelarLoteFlag) {
+        const primeira = fila.shift();
+        mostrarStatus('clipeCenasStatus', 'info', `🎨 Gerando Cena ${String(primeira).padStart(2, '0')} primeiro (âncora visual de consistência)...`);
+        const ok = await gerarImagemCena(primeira);
         if (ok) okCount++;
         else {
-          // Se falhou por credencial inválida, interrompe o lote para o usuário corrigir
+          btnTodas.disabled = false;
+          btnParar.style.display = 'none';
+          return;
+        }
+      }
+
+      while (fila.length > 0 && !cancelarLoteFlag) {
+        const lote = fila.splice(0, paralelismo);
+        const rotulos = lote.map(n => `#${String(n).padStart(2, '0')}`).join(', ');
+        mostrarStatus('clipeCenasStatus', 'info', `🎨 Gerando em paralelo (${lote.length}x): Cenas ${rotulos} — Progresso: ${okCount}/${pendentes.length}...`);
+        const resultados = await Promise.all(lote.map(n => gerarImagemCena(n)));
+        resultados.forEach(ok => { if (ok) okCount++; else falhas++; });
+        if (resultados.every(ok => !ok)) {
+          // Se o lote inteiro falhou (ex.: credencial/quota), pausa para o usuário verificar
           break;
         }
       }
 
       btnTodas.disabled = false;
       btnParar.style.display = 'none';
-      if (!cancelarLoteFlag && okCount === pendentes.length) {
+      if (cancelarLoteFlag) {
+        mostrarStatus('clipeCenasStatus'      ing', `⏹️ Geração em lote interrompida após ${okCount}/${pendentes.length} imagem(ns).`);
+      } else if (okCount === pendentes.length) {
         mostrarStatus('clipeCenasStatus', 'success', `🎉 Todas as ${okCount} imagens pendentes foram geradas! Revise as cenas ou clique em <strong>Gerar Vídeo do Clipe Final</strong> no Passo 3.`);
+        atualizarStatusClipe();
+      } else if (okCount > 0) {
+        mostrarStatus('clipeCenasStatus', 'warning', `⚠️ ${okCount} imagem(ns) geradas e ${falhas} falha(s). Você pode clicar novamente em <strong>Gerar Imagens de Todas as Cenas Pendentes</strong> para tentar as restantes.`);
         atualizarStatusClipe();
       }
     }
@@ -2891,10 +3021,28 @@ Mas eu te amo.
     function desenharImagemCoverKenBurns(ctx, img, w, h, progress, idx, kenBurns, alpha = 1) {
       ctx.save();
       ctx.globalAlpha = alpha;
-      const zoom = kenBurns
-        ? (idx % 2 === 0 ? 1.0 + 0.09 * progress : 1.09 - 0.09 * progress)
-        : 1.0;
-      const panX = kenBurns ? (idx % 2 === 0 ? -0.025 * progress : 0.025 * (1 - progress)) : 0;
+      // Alterna 4 movimentos cinematográficos distintos (zoom-in, zoom-out, pan esquerda, pan direita)
+      const modo = idx % 4;
+      let zoom = 1.0;
+      let panX = 0;
+      let panY = 0;
+      if (kenBurns) {
+        if (modo === 0) {
+          zoom = 1.0 + 0.10 * progress;
+          panX = -0.015 * progress;
+        } else if (modo === 1) {
+          zoom = 1.10 - 0.10 * progress;
+          panX = 0.015 * (1 - progress);
+        } else if (modo === 2) {
+          zoom = 1.08;
+          panX = -0.032 + 0.064 * progress;
+          panY = -0.01 * progress;
+        } else {
+          zoom = 1.08;
+          panX = 0.032 - 0.064 * progress;
+          panY = 0.01 * (1 - progress);
+        }
+      }
 
       const imgRatio = img.width / img.height;
       const canvasRatio = w / h;
@@ -2907,7 +3055,7 @@ Mas eu te amo.
         drawH = drawW / imgRatio;
       }
       const dx = (w - drawW) / 2 + panX * w;
-      const dy = (h - drawH) / 2;
+      const dy = (h - drawH) / 2 + panY * h;
       ctx.drawImage(img, dx, dy, drawW, drawH);
       ctx.restore();
     }
@@ -2952,7 +3100,7 @@ Mas eu te amo.
       ctx.fillStyle = '#f8fafc';
       linhasFinais.forEach((l, i) => {
         ctx.fillText(l, w / 2, boxY + 11 + lineH * (i + 0.5));
-       });
+      });
       ctx.restore();
     }
 
@@ -2971,8 +3119,8 @@ Mas eu te amo.
         desenharImagemCoverKenBurns(ctx, img, w, h, prog, ativoIdx, opts.kenBurns, 1);
       }
 
-      // Crossfade suave nos últimos 0.8s da cena
-      const fadeDur = 0.8;
+      // Crossfade suave adaptativo (evita sobreposição em cortes mais rápidos de 3-5s)
+      const fadeDur = Math.min(0.65, dur * 0.25);
       if (opts.crossfade && ativoIdx < timeline.length - 1) {
         const restante = item.end - t;
         if (restante < fadeDur && restante >= 0) {
@@ -3092,7 +3240,7 @@ Mas eu te amo.
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            projeto_id: projetoAtual.projeto_id,
+            projeto_id: projetoAtual.proje to_id,
             formato: projetoAtual.roteiro._metadados?.formato || '16:9',
             ken_burns: document.getElementById('chkKenBurns').checked,
           }),
@@ -3132,12 +3280,12 @@ Mas eu te amo.
         return;
       }
 
-      renderAtivo = true;
-      renderAbortController = new AbortController();
+       renderAtivo = true;
+      renderAbortController = new AbortContro ller();
       const signal = renderAbortController.signal;
 
       const btnMain = document.getElementById('btnGerarClipeFinal');
-      const btnCancel = document.getElementById('btnCancelarRender');
+      const btnCancel = document.getElementById('b tnCancelarRender');
       btnMain.disabled = true;
       btnCancel.style.display = 'inline-flex';
 
@@ -3157,9 +3305,8 @@ Mas eu te amo.
 
       let audioCtx = null;
       let recorder = null;
-      let sourceNode = null;
-
-      try {
+      let sourceNode = nl;
+try {
         const imgsMap = await carregarImagensTimeline(cenasProntas);
         const audioResp = await fetch(projetoAtual.audio_url);
         const arrayBuf = await audioResp.arrayBuffer();
@@ -3237,7 +3384,7 @@ Mas eu te amo.
         });
 
         if (recorder.state !== 'inactive') recorder.stop();
-        try { sourceNode.stop(); } catch (e) {}
+        try { sourceNode.stop(); } catch (e) { }
         const blob = await gravacaoConcluida;
 
         const blobUrl = URL.createObjectURL(blob);
@@ -3265,11 +3412,11 @@ Mas eu te amo.
           mostrarStatus('clipeVideoStatus', 'success', '🎉 Clipe pronto para assistir e baixar acima!');
         }
       } catch (e) {
-        if (recorder && recorder.state !== 'inactive') { try { recorder.stop(); } catch (_) {} }
-        if (sourceNode) { try { sourceNode.stop(); } catch (_) {} }
+        if (recorder && recorder.state !== 'inactive') { try { recorder.stop(); } catch (_) { } }
+        if (sourceNode) { try { sourceNode.stop(); } catch (_) { } }
         mostrarStatus('clipeVideoStatus', 'warning', escapeHtml(e.message || String(e)));
       } finally {
-        if (audioCtx) { try { await audioCtx.close(); } catch (_) {} }
+        if (audioCtx) { try { await audioCtx.close(); } catch (_) { } }
         renderAtivo = false;
         btnMain.disabled = false;
         btnCancel.style.display = 'none';

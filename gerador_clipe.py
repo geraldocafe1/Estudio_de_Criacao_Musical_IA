@@ -397,9 +397,9 @@ class GeminiClipeDirector:
         personagens_definidos: Optional[List[Dict[str, str]]] = None,
     ) -> str:
         instrucao_cenas = (
-            f"Divida o clipe em EXATAMENTE {num_cenas} cenas bem distribuídas do início ao fim da música."
+            f"Divida o clipe em EXATAMENTE {num_cenas} cenas bem distribuídas do início ao fim da música, variando enquadramentos e ângulos de câmera para manter ritmo dinâmico de videoclipe profissional."
             if num_cenas
-            else "Divida o clipe entre 8 e 12 cenas bem distribuídas cobrindo toda a duração da música (Intro, Versos, Pré-Refrão, Refrões, Ponte/Solo e Outro)."
+            else "Divida o clipe entre 24 e 36 cenas bem distribuídas cobrindo toda a duração da música (média de 1 corte/cena nova a cada 5 a 8 segundos — cortes ainda mais ágeis nos refrões e solos, e planos um pouco mais contemplativos na intro e no outro). Varie bastante os planos (plano aberto, médio, close-up, detalhe, contra-plongée, plano sequência) para o videoclipe ficar visualmente rico e nunca monótono."
         )
 
         bloco_auxiliar = ""
@@ -559,6 +559,7 @@ Retorne EXCLUSIVAMENTE um JSON válido (sem markdown, sem texto fora do JSON) se
             ],
             "generationConfig": {
                 "temperature": 0.7,
+                "maxOutputTokens": 65536,
                 "responseMimeType": "application/json",
             },
         }
@@ -665,6 +666,94 @@ Retorne EXCLUSIVAMENTE um JSON válido com as chaves:
                 return self._extrair_json(texto)
 
         raise RuntimeError(ultimo_erro or "Falha ao refinar prompt da cena no Gemini.")
+
+    def subdividir_cena(
+        self,
+        cena: Dict[str, Any],
+        direcao_arte: Dict[str, Any],
+        personagens: List[Dict[str, Any]],
+        tempo_meio: str,
+        formato: str = "16:9",
+    ) -> Dict[str, Any]:
+        """
+        Gera uma nova cena complementar (2ª metade do trecho) com outro ângulo
+        de câmera/ação para deixar o videoclipe mais dinâmico e com mais cortes.
+        """
+        elenco_txt = ", ".join(
+            f"{p.get('nome')} (id={p.get('id')})" for p in (personagens or [])
+        ) or "Nenhum definido"
+
+        prompt = f"""Você é um Diretor de Videoclipes e Diretor de Fotografia especialista em Black Forest Labs FLUX.2-pro e vídeo generativo.
+Estamos aumentando o dinamismo do videoclipe dividindo uma cena longa em 2 planos complementares em sequência.
+
+CENA ORIGINAL (1ª METADE: {cena.get('tempo_inicio', '00:00')} até {tempo_meio}):
+- Seção musical: {cena.get('secao_musica', '')}
+- Trecho da letra: {cena.get('trecho_letra', '')}
+- Emoção / ritmo: {cena.get('emocao_ritmo', '')}
+- Personagens na cena original: {cena.get('personagens_na_cena', [])}
+- Descrição atual: {cena.get('descricao_cena', '')}
+- Enquadramento atual: {cena.get('enquadramento_camera', '')}
+- Prompt FLUX atual: {cena.get('prompt_imagem_flux', '')}
+
+DIREÇÃO DE ARTE & ELENCO DO CLIPE:
+- Estilo visual: {direcao_arte.get('estilo_visual', '')}
+- Paleta de cores: {', '.join(direcao_arte.get('paleta_cores', []))}
+- Guia de consistência (EN): {direcao_arte.get('guia_consistencia_personagens', '')}
+- Elenco disponível: {elenco_txt}
+- Formato: {formato}
+
+TAREFA:
+Crie a NOVA CENA COMPLEMENTAR que acontecerá imediatamente depois, de `{tempo_meio}` até `{cena.get('tempo_fim', '00:00')}`.
+- Use um enquadramento de câmera DIFERENTE e complementar (ex.: se a cena original era plano aberto, faça close-up emotivo, plano detalhe das mãos/olhar, contra-plano ou reação; se era close-up, abra para plano médio ou detalhe do ambiente).
+- Mantenha total continuidade de iluminação, figurino, cenário e personagens.
+- `prompt_imagem_flux` e `prompt_video_ia` devem estar em INGLÊS cinematográfico natural (sem textos/marcas d'água).
+
+Retorne EXCLUSIVAMENTE um JSON válido com estas chaves:
+{{
+  "secao_musica": "{cena.get('secao_musica', '')}",
+  "tempo_inicio": "{tempo_meio}",
+  "tempo_fim": "{cena.get('tempo_fim', '')}",
+  "trecho_letra": "string (continuação da letra ou o mesmo trecho)",
+  "emocao_ritmo": "string",
+  "personagens_na_cena": {json.dumps(cena.get('personagens_na_cena', []), ensure_ascii=False)},
+  "descricao_cena": "string em português descrevendo este novo plano complementar",
+  "enquadramento_camera": "string em português (ângulo diferente da cena original)",
+  "iluminacao_cores": "string em português",
+  "transicao": "string em português",
+  "prompt_imagem_flux": "string in English optimized for FLUX.2-pro",
+  "prompt_video_ia": "string in English optimized for AI video generation"
+}}"""
+
+        payload = {
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "temperature": 0.7,
+                "maxOutputTokens": 4096,
+                "responseMimeType": "application/json",
+            },
+        }
+
+        modelos_tentativa = [self.model] + [m for m in GEMINI_MODELOS_FALLBACK if m != self.model]
+        ultimo_erro = None
+        for modelo in modelos_tentativa:
+            url = f"{GEMINI_API_BASE}/v1beta/models/{modelo}:generateContent"
+            resp = self.session.post(url, json=payload, timeout=120)
+            if resp.status_code == 404:
+                ultimo_erro = f"Modelo {modelo} indisponível (404)"
+                continue
+            if not resp.ok:
+                ultimo_erro = f"Erro Gemini ({resp.status_code} - {modelo}): {resp.text}"
+                if resp.status_code in (429, 500, 503):
+                    continue
+                raise RuntimeError(ultimo_erro)
+
+            corpo = resp.json()
+            partes = (corpo.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
+            texto = "".join(p.get("text", "") for p in partes if "text" in p).strip()
+            if texto:
+                return self._extrair_json(texto)
+
+        raise RuntimeError(ultimo_erro or "Falha ao subdividir cena no Gemini.")
 
 
 # =============================================================================
@@ -1439,6 +1528,13 @@ def gerar_imagens_do_roteiro(
 # =============================================================================
 
 
+def segundos_para_tempo(segundos: float) -> str:
+    """Converte segundos para string 'MM:SS'."""
+    total = max(0, int(round(segundos)))
+    mins, secs = divmod(total, 60)
+    return f"{mins:02d}:{secs:02d}"
+
+
 def tempo_para_segundos(tempo_str: str) -> float:
     """Converte 'MM:SS' ou 'HH:MM:SS' para segundos."""
     if not tempo_str:
@@ -1525,7 +1621,7 @@ def montar_video_ffmpeg(
                 dur = max(4.0, prox_ini - t_ini) if prox_ini > t_ini else 10.0
             else:
                 dur = 12.0
-        duracoes.append(max(2.5, min(dur, 60.0)))
+        duracoes.append(max(1.5, min(dur, 60.0)))
 
     destino_mp4 = pasta_projeto / "clipe_final.mp4"
     tmp_dir = Path(tempfile.mkdtemp(prefix="clipe_ffmpeg_"))
@@ -1727,7 +1823,7 @@ def fluxo_interativo(dir_inicial: Path) -> Dict[str, Any]:
 
     formato = _perguntar_formato()
 
-    cenas_txt = input("\n[5] Quantidade de cenas [Enter para automático (8-12)]: ").strip()
+    cenas_txt = input("\n[5] Quantidade de cenas [Enter para automático cinematográfico (24-36)]: ").strip()
     num_cenas = int(cenas_txt) if cenas_txt.isdigit() and int(cenas_txt) > 0 else None
 
     print("\n[6] O que deseja gerar agora?")
@@ -1798,7 +1894,7 @@ def criar_argument_parser() -> argparse.ArgumentParser:
         "-c", "--cenas",
         type=int,
         default=None,
-        help="Número exato de cenas no roteiro (padrão: automático entre 8 e 12).",
+        help="Número exato de cenas no roteiro (padrão: automático entre 24 e 36).",
     )
     parser.add_argument(
         "--somente-roteiro",

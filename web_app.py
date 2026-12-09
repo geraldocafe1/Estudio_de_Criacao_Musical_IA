@@ -14,9 +14,11 @@ import json
 import os
 import re
 import ssl
+import threading
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -35,7 +37,9 @@ from gerador_clipe import (
     montar_referencias_flux_para_cena,
     montar_video_ffmpeg,
     salvar_todos_artefatos,
+    segundos_para_tempo,
     slugify,
+    tempo_para_segundos,
 )
 
 PORT = 8080
@@ -47,6 +51,7 @@ CLIPES_DIR = BASE_DIR / DIR_SAIDA_CLIPES
 OUTPUT_DIR.mkdir(exist_ok=True)
 MUSICAS_CLIPE_DIR.mkdir(exist_ok=True)
 CLIPES_DIR.mkdir(parents=True, exist_ok=True)
+PROJETO_JSON_LOCK = threading.Lock()
 
 
 def carregar_env():
@@ -1003,32 +1008,50 @@ class MusicHandler(SimpleHTTPRequestHandler):
                 pasta_imagens = pasta_projeto / "imagens"
                 pasta_imagens.mkdir(parents=True, exist_ok=True)
 
-                # Remove imagem antiga desta cena se existir
-                antiga = cena.get("imagem_gerada")
-                if antiga and (pasta_projeto / antiga).is_file():
-                    try:
-                        (pasta_projeto / antiga).unlink()
-                    except Exception:
-                        pass
+                with PROJETO_JSON_LOCK:
+                    # Recarrega estado mais recente do disco para suportar geração paralela em lote sem sobrescrever outras cenas
+                    _, _, roteiro_atual = _carregar_projeto_clipe(pid)
+                    cena_atual = next(
+                        (c for c in roteiro_atual.get("cenas", []) if int(c.get("numero", 0)) == cena_num),
+                        None,
+                    )
+                    if not cena_atual:
+                        raise ValueError(f"Cena {cena_num} não encontrada ao salvar imagem.")
 
-                revisao = int(cena.get("revisao", 0)) + 1
-                cena["revisao"] = revisao
-                secao_slug = slugify(cena.get("secao_musica", f"cena_{cena_num}"), max_len=24)
-                nome_img = f"cena_{cena_num:02d}_{secao_slug}_v{revisao}.{ext}"
-                (pasta_imagens / nome_img).write_bytes(img_bytes)
+                    for campo_sync in ("prompt_imagem_flux", "descricao_cena", "prompt_video_ia", "historico_correcoes"):
+                        if campo_sync in cena:
+                            cena_atual[campo_sync] = cena[campo_sync]
 
-                cena["imagem_gerada"] = f"imagens/{nome_img}"
-                cena["referencias_usadas"] = refs_info
-                cena.pop("erro_imagem", None)
-                roteiro.setdefault("_metadados", {})["modelo_imagem"] = modelo_flux
+                    antiga = cena_atual.get("imagem_gerada")
+                    if antiga and (pasta_projeto / antiga).is_file():
+                        try:
+                            (pasta_projeto / antiga).unlink()
+                        except Exception:
+                            pass
 
-                audio_orig = Path(roteiro.get("_metadados", {}).get("caminho_audio_original", ""))
-                salvar_todos_artefatos(roteiro, pasta_projeto, caminho_audio=audio_orig if audio_orig.is_file() else None)
+                    revisao = int(cena_atual.get("revisao", 0)) + 1
+                    cena_atual["revisao"] = revisao
+                    secao_slug = slugify(cena_atual.get("secao_musica", f"cena_{cena_num}"), max_len=24)
+                    nome_img = f"cena_{cena_num:02d}_{secao_slug}_v{revisao}.{ext}"
+                    (pasta_imagens / nome_img).write_bytes(img_bytes)
+
+                    cena_atual["imagem_gerada"] = f"imagens/{nome_img}"
+                    cena_atual["referencias_usadas"] = refs_info
+                    cena_atual.pop("erro_imagem", None)
+                    roteiro_atual.setdefault("_metadados", {})["modelo_imagem"] = modelo_flux
+
+                    audio_orig = Path(roteiro_atual.get("_metadados", {}).get("caminho_audio_original", ""))
+                    salvar_todos_artefatos(
+                        roteiro_atual,
+                        pasta_projeto,
+                        caminho_audio=audio_orig if audio_orig.is_file() else None,
+                    )
+                    payload_resp = _enriquecer_projeto_para_ui(pid, pasta_projeto, roteiro_atual)
 
                 self._responder_json({
                     "sucesso": True,
                     "cena_numero": cena_num,
-                    **_enriquecer_projeto_para_ui(pid, pasta_projeto, roteiro),
+                    **payload_resp,
                 })
             except Exception as e:
                 self._responder_json({"sucesso": False, "erro": str(e)}, status=500)
@@ -1101,6 +1124,128 @@ class MusicHandler(SimpleHTTPRequestHandler):
                 audio_orig = Path(roteiro.get("_metadados", {}).get("caminho_audio_original", ""))
                 salvar_todos_artefatos(roteiro, pasta_projeto, caminho_audio=audio_orig if audio_orig.is_file() else None)
                 self._responder_json({"sucesso": True, **_enriquecer_projeto_para_ui(pid, pasta_projeto, roteiro)})
+            except Exception as e:
+                self._responder_json({"sucesso": False, "erro": str(e)}, status=500)
+            return
+
+        if rota == "/api/clipe/dividir-cena":
+            try:
+                pid, pasta_projeto, roteiro = _carregar_projeto_clipe(dados.get("projeto_id", ""))
+                cena_num = int(dados.get("cena_numero", 0))
+                cenas = roteiro.get("cenas", [])
+                idx_alvo = next((i for i, c in enumerate(cenas) if int(c.get("numero", 0)) == cena_num), None)
+                if idx_alvo is None:
+                    raise ValueError(f"Cena {cena_num} não encontrada.")
+
+                cena_orig = cenas[idx_alvo]
+                t_ini = tempo_para_segundos(cena_orig.get("tempo_inicio", ""))
+                t_fim = tempo_para_segundos(cena_orig.get("tempo_fim", ""))
+                if t_fim <= t_ini + 1.0:
+                    t_fim = t_ini + 8.0
+                tempo_meio = segundos_para_tempo((t_ini + t_fim) / 2.0)
+
+                gemini_key = (dados.get("gemini_api_key") or "").strip() or os.getenv("GEMINI_API_KEY", "").strip()
+                gemini_model = (dados.get("gemini_model") or "").strip() or os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+                formato = (roteiro.get("_metadados", {}).get("formato") or "16:9").strip()
+
+                director = GeminiClipeDirector(api_key=gemini_key, model=gemini_model)
+                nova_cena = director.subdividir_cena(
+                    cena=cena_orig,
+                    direcao_arte=roteiro.get("direcao_arte", {}),
+                    personagens=roteiro.get("personagens", []),
+                    tempo_meio=tempo_meio,
+                    formato=formato,
+                )
+                nova_cena["tempo_inicio"] = tempo_meio
+                nova_cena["tempo_fim"] = cena_orig.get("tempo_fim") or segundos_para_tempo(t_fim)
+                nova_cena["personagens_na_cena"] = [
+                    slugify(str(x), max_len=24)
+                    for x in (nova_cena.get("personagens_na_cena") or cena_orig.get("personagens_na_cena") or [])
+                    if str(x).strip()
+                ]
+                cena_orig["tempo_fim"] = tempo_meio
+
+                cenas.insert(idx_alvo + 1, nova_cena)
+                for idx, c in enumerate(cenas, start=1):
+                    c["numero"] = idx
+
+                audio_orig = Path(roteiro.get("_metadados", {}).get("caminho_audio_original", ""))
+                salvar_todos_artefatos(roteiro, pasta_projeto, caminho_audio=audio_orig if audio_orig.is_file() else None)
+                self._responder_json({"sucesso": True, "adicionadas": 1, **_enriquecer_projeto_para_ui(pid, pasta_projeto, roteiro)})
+            except Exception as e:
+                self._responder_json({"sucesso": False, "erro": str(e)}, status=500)
+            return
+
+        if rota == "/api/clipe/expandir-cenas":
+            try:
+                pid, pasta_projeto, roteiro = _carregar_projeto_clipe(dados.get("projeto_id", ""))
+                cenas = roteiro.get("cenas", [])
+                if not cenas:
+                    raise ValueError("Este projeto ainda não possui cenas para expandir.")
+
+                qtd = max(1, min(int(dados.get("qtd_adicional", 8)), 20))
+                gemini_key = (dados.get("gemini_api_key") or "").strip() or os.getenv("GEMINI_API_KEY", "").strip()
+                gemini_model = (dados.get("gemini_model") or "").strip() or os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+                formato = (roteiro.get("_metadados", {}).get("formato") or "16:9").strip()
+
+                # Seleciona as N cenas mais longas para subdividir primeiro
+                ranqueadas = []
+                for idx, c in enumerate(cenas):
+                    t_ini = tempo_para_segundos(c.get("tempo_inicio", ""))
+                    t_fim = tempo_para_segundos(c.get("tempo_fim", ""))
+                    dur = (t_fim - t_ini) if t_fim > t_ini else 10.0
+                    ranqueadas.append((dur, idx))
+                ranqueadas.sort(key=lambda par: (-par[0], par[1]))
+                indices_escolhidos = sorted(idx for _, idx in ranqueadas[: min(qtd, len(cenas))])
+
+                direcao_arte = roteiro.get("direcao_arte", {})
+                personagens = roteiro.get("personagens", [])
+
+                def _gerar_metade(idx_orig: int):
+                    cena_orig = cenas[idx_orig]
+                    t_ini = tempo_para_segundos(cena_orig.get("tempo_inicio", ""))
+                    t_fim = tempo_para_segundos(cena_orig.get("tempo_fim", ""))
+                    if t_fim <= t_ini + 1.0:
+                        t_fim = t_ini + 8.0
+                    t_meio = segundos_para_tempo((t_ini + t_fim) / 2.0)
+                    director = GeminiClipeDirector(api_key=gemini_key, model=gemini_model)
+                    nova = director.subdividir_cena(
+                        cena=cena_orig,
+                        direcao_arte=direcao_arte,
+                        personagens=personagens,
+                        tempo_meio=t_meio,
+                        formato=formato,
+                    )
+                    nova["tempo_inicio"] = t_meio
+                    nova["tempo_fim"] = cena_orig.get("tempo_fim") or segundos_para_tempo(t_fim)
+                    nova["personagens_na_cena"] = [
+                        slugify(str(x), max_len=24)
+                        for x in (nova.get("personagens_na_cena") or cena_orig.get("personagens_na_cena") or [])
+                        if str(x).strip()
+                    ]
+                    return idx_orig, t_meio, nova
+
+                resultados = {}
+                with ThreadPoolExecutor(max_workers=3) as pool:
+                    for idx_orig, t_meio, nova in pool.map(_gerar_metade, indices_escolhidos):
+                        resultados[idx_orig] = (t_meio, nova)
+
+                # Insere de trás para frente para não deslocar os índices
+                for idx_orig in reversed(indices_escolhidos):
+                    t_meio, nova = resultados[idx_orig]
+                    cenas[idx_orig]["tempo_fim"] = t_meio
+                    cenas.insert(idx_orig + 1, nova)
+
+                for idx, c in enumerate(cenas, start=1):
+                    c["numero"] = idx
+
+                audio_orig = Path(roteiro.get("_metadados", {}).get("caminho_audio_original", ""))
+                salvar_todos_artefatos(roteiro, pasta_projeto, caminho_audio=audio_orig if audio_orig.is_file() else None)
+                self._responder_json({
+                    "sucesso": True,
+                    "adicionadas": len(indices_escolhidos),
+                    **_enriquecer_projeto_para_ui(pid, pasta_projeto, roteiro),
+                })
             except Exception as e:
                 self._responder_json({"sucesso": False, "erro": str(e)}, status=500)
             return
